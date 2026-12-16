@@ -601,7 +601,8 @@ keys.forEach((b,i)=>{ b.addEventListener('pointerdown',e=>{ e.preventDefault(); 
 window.addEventListener('keydown',e=>{ if(e.repeat) return; const i='123456'.indexOf(e.key); const j='qweasd'.indexOf(e.key.toLowerCase()); const m=i>=0?i:j; if(m>=0) tap(m); });
 const getName=KK.hs.nameField($('start').parentNode,'breakdance-navn','BJARNE'); let pname='BJARNE';
 const HSSEED=[['MASKINEN',15000,'Nivå 12'],['TURBO',11500,'Nivå 10'],['ROBOTRUNE',9000,'Nivå 9'],['GLIDEGURI',7000,'Nivå 8'],['SPINNSIRI',5400,'Nivå 7'],['FRYSFRODE',4100,'Nivå 6'],['BØLGEBENT',3000,'Nivå 5'],['VINDMØLLA',2100,'Nivå 4'],['PAPPMATTA',1300,'Nivå 3'],['NYBEGYNNER',600,'Nivå 2']];
-function toHS(){ $('over').classList.remove('show'); KK.hs.show({key:'breakdance-topp10',seed:HSSEED,name:pname,score:G.score,tag:'Nivå '+G.level,again:begin}); }
+function toHS(){ $('over').classList.remove('show'); KK.hs.show({key:'breakdance-topp10',seed:HSSEED,name:pname,score:G.score,tag:'Nivå '+G.level,again:toMenu});
+function toMenu(){ mode='menu'; $('over').classList.remove('show'); $('menu').classList.add('show'); } }
 function begin(){ KK.init(); KK.resume(); pname=getName(); $('menu').classList.remove('show'); $('over').classList.remove('show'); D=[mkD(0,92),mkD(1,228)]; newGame(); }
 $('start').addEventListener('click',begin); $('again').addEventListener('click',toHS);
 $('mute').addEventListener('click',()=>{ soundOn=!soundOn; KK.setOn(soundOn); $('mute').textContent=soundOn?'Lyd på':'Lyd av'; });

@@ -1070,7 +1070,8 @@ function togglePause(){ if(mode==='play'){ mode='paused'; show('paused'); } else
 const getName=KK.hs.nameField($('chars'),'avisgutt-navn','AVISBUD'); let pname='AVISBUD';
 const HSSEED=[['REDAKTØR',12000,'Runde 9'],['SYKKELBUD',9500,'Runde 7'],['POSTMANN',7600,'Runde 6'],['RAGNHILD',6000,'Runde 5'],['TORMOD',4700,'Runde 4'],['MAIKEN',3600,'Runde 3'],['JONAS',2700,'Runde 3'],['BESTEMOR',1900,'Runde 2'],['PUS',1200,'Runde 1'],['NYBEGYNNER',600,'Runde 1']];
 function begin(){ KK.init(); KK.resume(); pname=getName(); newGame(); mode='play'; show(''); }
-function toHS(){ show(''); KK.hs.show({key:'avisgutt-topp10',seed:HSSEED,name:pname,score:Gm.score,tag:'Runde '+Gm.round,again:begin}); }
+function toHS(){ show(''); KK.hs.show({key:'avisgutt-topp10',seed:HSSEED,name:pname,score:Gm.score,tag:'Runde '+Gm.round,again:toMenu});
+function toMenu(){ mkAttract(); mode='menu'; show('menu'); } }
 $('start').addEventListener('click',begin); $('again').addEventListener('click',toHS);
 $('toTrain').addEventListener('click',queueScenes); $('scOk').addEventListener('click',nextScene);
 for(const b of document.querySelectorAll('#chars button')) b.addEventListener('click',()=>{ CH=+b.dataset.c; applyChar(); }); applyChar(); $('trThrow').addEventListener('click',trainThrow);
