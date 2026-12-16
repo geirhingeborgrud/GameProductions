@@ -9,7 +9,8 @@ Fire nettleserspill fra Kvernbitt Kraft. De fungerer på mobil (berøring) og p�
 | BreakDance | `breakdance/` | 1–6 eller Q W E A S D |
 | Kommando-Knut | `kommando-knut/` | piltaster/WASD, mellomrom skyter, G granat |
 
-Hvert spill er én selvstendig `index.html`. Åpne `index.html` i roten for en meny.
+Hvert spill er én selvstendig `index.html` og kan startes direkte fra sin mappe.
+`index.html` i roten er felles startskjerm: Kvernbitt-introen, og spillenes logoer som startknapper (kilde: `src/start.html`).
 Avisruta henter Three.js fra cdnjs og trenger derfor nett.
 
 ## Bygging

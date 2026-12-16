@@ -8,4 +8,7 @@ for name in ['avisruta', 'karate-kaare', 'breakdance', 'kommando-knut']:
     s = open(os.path.join(src, name + '.html'), encoding='utf-8').read().replace('/*AUDIO*/', au).replace('/*KK*/', kk)
     os.makedirs(os.path.join(here, name), exist_ok=True)
     open(os.path.join(here, name, 'index.html'), 'w', encoding='utf-8').write(s)
+# felles startskjerm i roten: lenker til spillmappene
+st = open(os.path.join(src, 'start.html'), encoding='utf-8').read().replace('/*KK*/', kk).replace('/*LINKS*/', '')
+open(os.path.join(here, 'index.html'), 'w', encoding='utf-8').write(st)
 print('ok')
