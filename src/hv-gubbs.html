@@ -166,8 +166,9 @@ const sfx={
   eshot(){ KK.tone(300,.07,'pulse',.035,120); },
   boom(){ KK.noise(.45,.3,900,0,'lowpass',80); KK.tone(160,.35,'tri',.3,40); },
   toss(){ KK.tone(300,.25,'tri',.06,700); },
-  hit(){ KK.tone(700,.07,'pulse',.07,200); KK.noise(.06,.08,1800); },
-  die(){ KK.tone(440,.5,'saw',.12,70); KK.noise(.3,.14,600,0,'lowpass',100); },
+  // stemmelyder: mørk «o/u»-tone som synker, og en luftig «f» til slutt
+  hit(){ const p=rnd(.9,1.25); KK.tone(210*p,.11,'tri',.3,165*p); KK.tone(210*p,.11,'saw',.045,165*p); KK.tone(165*p,.16,'tri',.28,120*p,.1); KK.tone(330*p,.14,'tri',.07,240*p,.1); KK.noise(.2,.07,420,0,'lowpass',260); KK.noise(.11,.11,3600,.24,'highpass'); },                 // «oouuf»
+  die(){ KK.tone(175,.5,'tri',.42,88); KK.tone(175,.5,'saw',.06,88); KK.tone(350,.45,'tri',.08,176); KK.noise(.5,.1,380,0,'lowpass',200); KK.noise(.2,.16,3200,.48,'highpass'); KK.noise(.2,.08,900,.48,'bandpass'); },   // «oooof»
   pick(){ KK.tone(880,.07,'tri',.08); KK.tone(1320,.12,'tri',.08,null,.07); },
   clear(){ [523,659,784,1047,784,1047].forEach((f,i)=>KK.tone(f,.14,'pulse',.08,null,i*.1)); },
   empty(){ KK.tone(160,.08,'pulse',.05); }
