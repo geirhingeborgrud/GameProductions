@@ -20,3 +20,12 @@ Kildene ligger i `src/`. `src/kk.js` er felles lydmotor, produsentintro og toppl
     python3 build.py
 
 Rediger filene i `src/`, ikke de ferdige `index.html`-filene.
+
+## Netlify
+
+Repoet er klart for Netlify (`netlify.toml`): byggkommando `python3 build.py`, publiseringsmappe `dist`.
+
+- **Fra GitHub:** Netlify → Add new site → Import an existing project → velg dette repoet. Innstillingene leses fra `netlify.toml`.
+- **Uten GitHub:** kjør `python3 build.py` og dra mappen `dist/` inn på https://app.netlify.com/drop.
+
+`dist/` inneholder startskjermen og de fire spillene, uten kildene. Topplistene lagres i nettleseren på hver enhet.

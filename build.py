@@ -11,4 +11,13 @@ for name in ['avisruta', 'karate-kaare', 'breakdance', 'hv-gubbs']:
 # felles startskjerm i roten: lenker til spillmappene
 st = open(os.path.join(src, 'start.html'), encoding='utf-8').read().replace('/*KK*/', kk).replace('/*LINKS*/', '')
 open(os.path.join(here, 'index.html'), 'w', encoding='utf-8').write(st)
+# dist/: det som legges ut på Netlify (startskjermen og de fire spillene, uten kildene)
+import shutil
+dist = os.path.join(here, 'dist')
+shutil.rmtree(dist, ignore_errors=True)
+os.makedirs(dist)
+shutil.copy(os.path.join(here, 'index.html'), dist)
+for name in ['avisruta', 'karate-kaare', 'breakdance', 'hv-gubbs']:
+    shutil.copytree(os.path.join(here, name), os.path.join(dist, name))
+open(os.path.join(dist, '_redirects'), 'w').write('/kommando-knut/*  /hv-gubbs/:splat  301\n')
 print('ok')
