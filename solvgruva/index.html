@@ -94,6 +94,9 @@ canvas{width:auto;height:auto;max-width:none;aspect-ratio:auto}
 #stick{background:radial-gradient(circle at 50% 45%,#4a4480,#15122a 72%)}
 .btn{font-size:16px}
 .card h2{color:#ffd23f}
+#hitchip{flex-direction:row;align-items:center;gap:6px;padding:2px 6px;min-width:50px;justify-content:flex-end}
+#hit{width:38px;height:38px;aspect-ratio:auto;max-width:none;flex:none}
+#hitname{max-width:64px;white-space:normal;line-height:1.1;font-size:9px;text-align:right}
 #btns{grid-template-columns:1fr}
 .seg{display:flex;gap:8px}
 .seg button{flex:1;border:2px solid var(--khaki);background:transparent;color:var(--khaki);border-radius:8px;font:800 13px var(--font-body);padding:9px 6px;cursor:pointer}
@@ -112,6 +115,7 @@ canvas{width:auto;height:auto;max-width:none;aspect-ratio:auto}
     <div class="chip grow" id="p1chip"><small id="n1">Spiller 1</small><b id="s1">0</b></div>
     <div class="chip"><small>Gang</small><b id="lvl">1</b></div>
     <div class="chip grow" id="p2chip"><small id="n2">Spiller 2</small><b id="s2">0</b></div>
+    <div class="chip" id="hitchip"><small id="hitname"></small><canvas id="hit" width="44" height="44"></canvas></div>
   </div>
   <div id="arena"><canvas id="c" width="288" height="282"></canvas><div id="banner"></div></div>
   <div id="keys"></div>
@@ -142,10 +146,10 @@ canvas{width:auto;height:auto;max-width:none;aspect-ratio:auto}
 <text x="160" y="140" text-anchor="middle" font-size="31" fill="#07060f" stroke="#07060f" stroke-width="7" stroke-linejoin="round">SØLVGRUVA</text>
 <text x="160" y="140" text-anchor="middle" font-size="31" fill="url(#lg-txt)">SØLVGRUVA</text></svg></h1>
     <ul class="how">
-      <li><b>Rydd gruvegangen</b> for troll. Du har ett skudd i lufta om gangen, så sikt godt.</li>
-      <li><b>Tusser</b> ser du alltid. <b>Draugar</b> og <b>nøkker</b> er usynlige til de er nær eller i skuddlinja – følg med på radaren.</li>
+      <li><b>Rydd gruvegangen</b> for vesener. De går sakte i starten, og blir raskere og flere for hver gang. Du har ett skudd i lufta om gangen, så sikt godt.</li>
+      <li><b>GruveTroll</b> ser du alltid. <b>FjellDrauger</b> og <b>SteinNøkker</b> er usynlige til de er nær eller i skuddlinja – følg med på radaren.</li>
       <li><b>Sidetunnelene</b> tar deg til motsatt side, og stenger en kort stund etter bruk.</li>
-      <li>Etter siste troll kommer <b>Gullugla</b>: treff den for et ekstra liv og dobbel poengsum i neste gang. Av og til følger <b>Bergkongen</b> etter – feller du ham, venter Gullkammeret.</li>
+      <li>Etter siste vesen kommer <b>GruveSpurven</b>: treff den for et ekstra liv og dobbel poengsum i neste gang. Av og til følger <b>BergNissen</b> etter – feller du ham, venter Gullkammeret. Hver femte gang ender med <b>FensFeltHuldra</b>, som tåler tre treff.</li>
     </ul>
     <div class="seg" id="segN"><button type="button" data-n="1" aria-pressed="true">1 spiller</button><button type="button" data-n="2" aria-pressed="false">2 spillere</button></div>
     <div id="two">
@@ -458,21 +462,26 @@ const SPR={
   draug:[['..aaaa..','.aaaaaa.','.awkawk.','.aaaaaa.','aaaaaaaa','a.aaaa.a','..a..a..','.a....a.'],['.a....a.','..a..a..']],
   nokk:[['a..aa..a','.aaaaaa.','aawaawaa','aaaaaaaa','.akkkka.','..aaaa..','.a.aa.a.','a..aa..a'],['a..aa..a','.a.aa.a.']],
   ugle:[['a.a..a.a','aaaaaaaa','awkaakwa','aaabbaaa','.aaaaaa.','aaaaaaaa','a.aaaa.a','...bb...'],['.aaaaaa.','..b..b..']],
-  konge:[['b.b..b.b','bbbbbbbb','.assssa.','.swkswk.','aaassaaa','aaaaaaaa','.aaaaaa.','.aa..aa.'],['.aaaaaa.','aa....aa']]
+  huldra:[['.bbbb...','bbssbb..','bbwkbb..','b.aa.b..','.aaaa...','.aaaa..b','aaaaaabb','.a..a...'],['aaaaaab.','a....a..']],
+  konge:[['...bb...','..bbbb..','.bssssb.','.swkswk.','aaassaaa','aaaaaaaa','.aaaaaa.','.aa..aa.'],['.aaaaaa.','aa....aa']]
 };
 function spr(name,x,y,pal,frame,flip,alpha){ const s=SPR[name], n=s[0].length, rows=frame?s[0].slice(0,n-s[1].length).concat(s[1]):s[0]; if(alpha!=null) ctx.globalAlpha=alpha;
   const w=rows[0].length; for(let r=0;r<n;r++) for(let c=0;c<w;c++){ const ch=rows[r][flip?w-1-c:c]; if(ch==='.') continue; ctx.fillStyle=pal[ch]||'#fff'; ctx.fillRect(Math.round(x)-w+c*2,Math.round(y)-n+r*2,2,2); }
   ctx.globalAlpha=1; }
 const PALS={p0:{a:'#6f8cff',b:'#4a62c8',k:'#b9c6ff',w:'#fff'},p1:{a:'#e6e07a',b:'#b0aa48',k:'#fff7b0',w:'#fff'},
   tusse:{a:'#4fc46a',k:'#0d2a14',w:'#fff'},draug:{a:'#a06bff',k:'#1a0d33',w:'#fff'},nokk:{a:'#ff4a3d',k:'#330b08',w:'#ffe36a'},
-  ugle:{a:'#ffcc33',b:'#ff7a1a',k:'#2a1c00',w:'#fff'},konge:{a:'#3a5bd8',b:'#ffd23f',s:'#cfe0ff',k:'#0a1030',w:'#fff'}};
-const TYPES={tusse:{spd:2.3,pts:100,vis:1,rad:'#4fc46a'},draug:{spd:3.1,pts:200,vis:0,rad:'#a06bff'},nokk:{spd:4,pts:500,vis:0,rad:'#ff4a3d'},ugle:{spd:5.2,pts:1000,vis:1,rad:'#ffcc33'},konge:{spd:0,pts:2500,vis:1,rad:'#ffffff'}};
+  ugle:{a:'#ffcc33',b:'#ff7a1a',k:'#2a1c00',w:'#fff'},konge:{a:'#3a5bd8',b:'#e8332a',s:'#f0c090',k:'#0a1030',w:'#fff'},huldra:{a:'#3fbf7a',b:'#f2c94c',s:'#f0c090',k:'#0a2a18',w:'#fff'}};
+const TYPES={tusse:{spd:2.3,pts:100,vis:1,rad:'#4fc46a',nm:'GruveTroll'},draug:{spd:3.1,pts:200,vis:0,rad:'#a06bff',nm:'FjellDraug'},nokk:{spd:4,pts:500,vis:0,rad:'#ff4a3d',nm:'SteinNøkk'},ugle:{spd:5.2,pts:1000,vis:1,rad:'#ffcc33',nm:'GruveSpurven'},konge:{spd:0,pts:2500,vis:1,rad:'#ffffff',nm:'BergNisse'},huldra:{spd:4.3,pts:5000,vis:0,rad:'#ff8ad8',nm:'FensFeltHuldra'}};
 const WALLS=[['#3d6bff','#9db8ff'],['#17a59a','#8ff0e4'],['#c9702a','#ffd09a'],['#b0409a','#ffb0ec'],['#6f8a2a','#d8f08a'],['#c23a3a','#ffb0a0']];
-const GANGER=['Inngangen','Vasshølet','Kisgangen','Kvernsjakta','Berghallen','Djupgangen','Sølvåra','Tussestollen','Draugløpet','Bergkongens hall'];
+const GANGER=['Inngangen','Vasshølet','Kisgangen','Kvernsjakta','Berghallen','Djupgangen','Sølvåra','Trollstollen','Draugløpet','Huldrehallen'];
 
 /* ---------- tilstand ---------- */
 let mode='menu', G=null, P=[], mons=[], shots=[], fx=[], hw=[], vw=[], tunT=0, tG=0, last=0, bannerT=0, soundOn=true, nPl=1, duel=false, names=['GRUVEBUS','GULLGRAVER'];
 const inp=[{x:0,y:0,fire:false},{x:0,y:0,fire:false}];
+let hitT=0;
+function hitPic(name,pal,col,label){ const x=$('hit').getContext('2d'); x.clearRect(0,0,44,44); x.strokeStyle=col; x.lineWidth=3; x.beginPath(); x.arc(22,22,20,0,7); x.stroke();
+  const rows=SPR[name][0], w=rows[0].length, n=rows.length, sc=Math.floor(28/Math.max(w,n)); for(let r=0;r<n;r++) for(let c=0;c<w;c++){ const ch=rows[r][c]; if(ch==='.') continue; x.fillStyle=pal[ch]||'#fff'; x.fillRect(Math.round(22-w*sc/2)+c*sc,Math.round(22-n*sc/2)+r*sc,sc,sc); }
+  $('hitname').textContent=label; clearTimeout(hitT); hitT=setTimeout(()=>{ x.clearRect(0,0,44,44); $('hitname').textContent=''; },1800); }
 function banner(t,sub,dur){ const b=$('banner'); b.innerHTML=''; b.append(t); if(sub){ const s=document.createElement('small'); s.textContent=sub; b.append(s); } b.classList.add('show'); bannerT=dur; }
 function hud(){ $('s1').textContent=P[0]?P[0].score:0; if(P[1]) $('s2').textContent=P[1].score; $('lvl').textContent=G?G.level:1; }
 
@@ -513,18 +522,19 @@ function setRows(){ const a=$('arena'), wide=document.body.classList.contains('w
 function newGame(){ setRows(); G={level:0,dbl:false,dblNext:false}; P=[]; for(let i=0;i<nPl;i++) P.push({i,score:0,lives:3,out:false,kills:0}); document.body.classList.toggle('two',nPl===2); $('n1').textContent=names[0]; $('n2').textContent=names[1]; nextLevel(); mode='play'; }
 function place(p){ p.cx=p.i?COLS-1:0; p.cy=ROWS-1; p.dir=p.face=p.i?2:0; p.moving=false; p.t=0; p.dead=0; p.inv=2.5; p.cool=0; }
 function nextLevel(){ G.level++; G.dbl=G.dblNext; G.dblNext=false; genMaze(G.level); mons=[]; shots=[]; fx=[]; tunT=0; P.forEach(p=>{ if(!p.out) place(p); });
-  const L=G.level, q=[]; for(let i=0;i<Math.min(4+L,9);i++) q.push('tusse'); for(let i=0;i<Math.min(L-1,6);i++) q.push('draug'); for(let i=0;i<Math.min(Math.max(0,L-3),5);i++) q.push('nokk');
-  G.queue=q; G.phase='ready'; G.pt=2; G.T=0; G.spawnT=0; hud(); sfx.ready();
+  const L=G.level, q=[]; for(let i=0;i<Math.min(2+L,9);i++) q.push('tusse'); for(let i=0;i<Math.min(L-1,6);i++) q.push('draug'); for(let i=0;i<Math.min(Math.max(0,L-3),5);i++) q.push('nokk');
+  G.queue=q; G.maxF=Math.min(6,2+L); G.huldra=false; G.phase='ready'; G.pt=2; G.T=0; G.spawnT=0; hud(); sfx.ready();
   banner('Gang '+L,GANGER[(L-1)%GANGER.length]+(G.dbl?' · dobbel poengsum':''),1.9); }
 function freeCell(minD){ for(let k=0;k<80;k++){ const cx=Math.random()*COLS|0, cy=Math.random()*ROWS|0; if(P.every(p=>p.out||Math.abs(p.cx-cx)+Math.abs(p.cy-cy)>=minD)&&mons.every(m=>m.cx!==cx||m.cy!==cy)) return [cx,cy]; } return [COLS>>1,0]; }
 function spawn(type){ const [cx,cy]=freeCell(type==='ugle'?3:4); const m={type,cx,cy,dir:Math.random()*4|0,moving:false,t:0,cool:rnd(1.5,3.5),born:.6,age:0}; mons.push(m); return m; }
 const alive=()=>P.filter(p=>!p.out&&!p.dead);
 function score(p,pts,x,y){ const v=pts*(G.dbl?2:1); p.score+=v; fx.push({t:'txt',x,y,a:0,s:'+'+v}); hud(); }
-function killMon(m,p){ m.gone=true; fx.push({t:'boom',x:px(m),y:py(m),a:0,c:TYPES[m.type].rad}); sfx.pop(); if(p){ p.kills++; score(p,TYPES[m.type].pts,px(m),py(m)-10); }
+function killMon(m,p){ m.gone=true; hitPic(m.type,PALS[m.type],TYPES[m.type].rad,TYPES[m.type].nm); fx.push({t:'boom',x:px(m),y:py(m),a:0,c:TYPES[m.type].rad}); sfx.pop(); if(p){ p.kills++; score(p,TYPES[m.type].pts,px(m),py(m)-10); }
   if(m.type==='ugle'&&G.phase==='gold'){ G.goldN++; sfx.owl(); }
-  else if(m.type==='ugle'){ G.dblNext=true; sfx.owl(); const xl=p&&p.lives<5; if(xl) p.lives++; banner(xl?'Ekstra liv!':'Dobbel poengsum!',xl?'og dobbel poengsum i neste gang':'i neste gang',1.6); } if(m.type==='konge'){ banner('Bergkongen falt!','',1.4); if(p) G.gold=true; } }
-function goldRoom(){ G.gold=false; genMaze(5); mons=[]; shots=[]; fx=[]; tunT=0; P.forEach(p=>{ if(!p.out) place(p); }); G.phase='gold'; G.pt=15; G.goldN=0; for(let i=0;i<6;i++) spawn('ugle').born=.3; sfx.owl(); banner('Gullkammeret','ta alle seks uglene før tida går ut',1.8); }
-function killPlayer(p){ if(p.dead||p.inv>0||p.out) return false; p.dead=1.6; p.lives--; sfx.die(); fx.push({t:'boom',x:px(p),y:py(p),a:0,c:'#fff'}); try{navigator.vibrate&&navigator.vibrate(120)}catch(e){} return true; }
+  else if(m.type==='ugle'){ G.dblNext=true; sfx.owl(); const xl=p&&p.lives<5; if(xl) p.lives++; banner(xl?'Ekstra liv!':'Dobbel poengsum!',xl?'og dobbel poengsum i neste gang':'i neste gang',1.6); } if(m.type==='huldra') banner('FensFeltHuldra falt!','',1.6);
+  if(m.type==='konge'){ banner('BergNissen falt!','',1.4); if(p) G.gold=true; } }
+function goldRoom(){ G.gold=false; genMaze(5); mons=[]; shots=[]; fx=[]; tunT=0; P.forEach(p=>{ if(!p.out) place(p); }); G.phase='gold'; G.pt=25; G.goldN=0; for(let i=0;i<6;i++) spawn('ugle').born=.3; sfx.owl(); banner('Gullkammeret','ta alle seks spurvene før tida går ut',1.8); }
+function killPlayer(p){ if(p.dead||p.inv>0||p.out) return false; p.dead=1.6; p.lives--; sfx.die(); hitPic('hero',PALS['p'+p.i],PALS['p'+p.i].a,names[p.i]); fx.push({t:'boom',x:px(p),y:py(p),a:0,c:'#fff'}); try{navigator.vibrate&&navigator.vibrate(120)}catch(e){} return true; }
 function gameOver(){ mode='over'; const tot=P.reduce((a,p)=>a+p.score,0); $('ovTag').textContent='Gang '+G.level+' · '+GANGER[(G.level-1)%GANGER.length];
   $('ovStats').innerHTML=''; P.forEach(p=>{ const dt=document.createElement('dt'), dd=document.createElement('dd'); dt.textContent=names[p.i]; dd.textContent=p.score+' poeng'; $('ovStats').append(dt,dd); });
   $('over').classList.add('show'); }
@@ -545,27 +555,28 @@ function update(dt){
     if(G.phase==='ready') continue;
     const w=wantDir(p.i); if(w>=0){ p.face=w;
       if(p.moving&&w===(p.dir+2)%4){ const nx=p.cx+DX[p.dir]; if(nx>=0&&nx<COLS){ p.cx=nx; p.cy+=DY[p.dir]; p.dir=w; p.t=1-p.t; } } }
-    step(p,3.6*dt,()=>w); if(p.moving||w>=0) p.walk=(p.walk||0)+dt*9;
+    step(p,3.6*dt,e=>{ if(w<0||can(e.cx,e.cy,w)) return w; if(can(e.cx,e.cy,p.dir)){ p.face=p.dir; return p.dir; } return -1; });   // stengt vei: fortsett rett fram til det åpner seg
+    if(w>=0&&p.moving&&p.dir!==w) p.face=p.dir; if(p.moving||w>=0) p.walk=(p.walk||0)+dt*9;
     if(inp[p.i].fire) fireShot(p);
   }
   if(P.every(p=>p.out)){ gameOver(); return; }
   // faser
   const L=G.level;
-  if(G.phase==='ready'){ G.pt-=dt; if(G.pt<=0){ G.phase='fight'; for(let i=0;i<Math.min(6,G.queue.length);i++) spawn(G.queue.shift()); } }
-  else if(G.phase==='fight'){ G.spawnT-=dt; if(G.queue.length&&mons.length<6&&G.spawnT<=0){ spawn(G.queue.shift()); G.spawnT=1.2; }
-    if(!mons.length&&!G.queue.length){ if(L>=2){ G.phase='bonus'; G.pt=10; const m=spawn('ugle'); m.born=.3; banner('Gullugla!','treff den før den stikker',1.3); sfx.owl(); } else { G.phase='clear'; G.pt=1.6; sfx.clear(); banner('Gangen er ryddet','',1.4); } } }
+  if(G.phase==='ready'){ G.pt-=dt; if(G.pt<=0){ G.phase='fight'; for(let i=0,n=Math.min(G.maxF,G.queue.length);i<n;i++) spawn(G.queue.shift()); } }
+  else if(G.phase==='fight'){ G.spawnT-=dt; if(G.queue.length&&mons.length<G.maxF&&G.spawnT<=0){ spawn(G.queue.shift()); G.spawnT=1.2; }
+    if(!mons.length&&!G.queue.length){ if(L>=2){ G.phase='bonus'; G.pt=10; const m=spawn('ugle'); m.born=.3; banner('GruveSpurven!','treff den før den stikker',1.3); sfx.owl(); } else { G.phase='clear'; G.pt=1.6; sfx.clear(); banner('Gangen er ryddet','',1.4); } } }
   else if(G.phase==='bonus'){ G.pt-=dt; const o=mons.find(m=>m.type==='ugle');
-    if(!o){ if(G.dblNext&&L>=3&&Math.random()<.5){ G.phase='boss'; const k=spawn('konge'); k.tele=1; k.cool=1.4; sfx.king(); banner('Bergkongen!','',1.3); } else { G.phase='clear'; G.pt=1.6; sfx.clear(); } }
-    else if(G.pt<=0){ o.gone=true; fx.push({t:'txt',x:px(o),y:py(o),a:0,s:'Ugla stakk'}); } }
+    if(!o){ if(G.dblNext&&L>=3&&Math.random()<.5){ G.phase='boss'; const k=spawn('konge'); k.tele=1; k.cool=1.4; sfx.king(); banner('BergNissen!','',1.3); } else { G.phase='clear'; G.pt=1.6; sfx.clear(); } }
+    else if(G.pt<=0){ o.gone=true; fx.push({t:'txt',x:px(o),y:py(o),a:0,s:'Spurven stakk'}); } }
   else if(G.phase==='boss'){ if(!mons.length){ G.phase='clear'; G.pt=1.8; sfx.clear(); } }
   else if(G.phase==='gold'){ G.pt-=dt; if(!mons.length||G.pt<=0){ mons.forEach(m=>m.gone=true); const all=G.goldN>=6; if(all) P.forEach(p=>{ if(!p.out&&p.lives<5) p.lives++; });
-      G.phase='clear'; G.pt=1.8; sfx.clear(); banner(all?'Alle seks!':G.goldN+' av 6 ugler',all?'ekstra liv':'',1.6); } }
-  else if(G.phase==='clear'){ G.pt-=dt; if(G.pt<=0){ if(G.gold) goldRoom(); else nextLevel(); return; } }
+      G.phase='clear'; G.pt=1.8; sfx.clear(); banner(all?'Alle seks!':G.goldN+' av 6 spurver',all?'ekstra liv':'',1.6); } }
+  else if(G.phase==='clear'){ G.pt-=dt; if(G.pt<=0){ if(L%5===0&&!G.huldra){ G.huldra=true; G.phase='boss'; const h=spawn('huldra'); h.hp=3; h.cool=2; sfx.king(); banner('FensFeltHuldra!','hun tåler tre treff',1.6); } else if(G.gold) goldRoom(); else nextLevel(); return; } }
   // troll
-  const pl=alive(), fast=1+Math.min(.7,G.T/70)+(G.queue.length?0:.15)+L*.03;
+  const pl=alive(), slow=Math.min(1,.5+(L-1)*.07), fast=Math.min(1.9,.5+(L-1)*.07+Math.min(.3,G.T/120)+(G.queue.length?0:.08));
   for(const m of mons){ m.age+=dt; if(m.born>0){ m.born-=dt; continue; } const T=TYPES[m.type];
     if(m.type==='konge'){ m.tele-=dt; m.cool-=dt;
-      if(m.tele<=0){ m.tele=Math.max(.9,1.7-L*.05); let best=null; for(let k=0;k<14;k++){ const c=freeCell(3); if(pl.some(p=>los(c[0],c[1],p.cx,p.cy)>=0)){ best=c; break; } best=best||c; } fx.push({t:'boom',x:px(m),y:py(m),a:.3,c:'#3a5bd8'}); m.cx=best[0]; m.cy=best[1]; m.vis=.25; sfx.tele(); }
+      if(m.tele<=0){ m.tele=Math.max(.9,2.6-L*.12); let best=null; for(let k=0;k<14;k++){ const c=freeCell(3); if(pl.some(p=>los(c[0],c[1],p.cx,p.cy)>=0)){ best=c; break; } best=best||c; } fx.push({t:'boom',x:px(m),y:py(m),a:.3,c:'#3a5bd8'}); m.cx=best[0]; m.cy=best[1]; m.vis=.25; sfx.tele(); }
       if(m.vis>0) m.vis-=dt;
       if(m.cool<=0) for(const p of pl){ const d=los(m.cx,m.cy,p.cx,p.cy); if(d>=0){ m.cool=1.1; m.dir=d; shots.push({own:-1,cx:m.cx,cy:m.cy,dir:d,moving:false,t:0,spd:9}); sfx.mshot(); break; } }
       continue; }
@@ -573,14 +584,14 @@ function update(dt){
       if(m.type==='ugle'){ let b=opts[0], bs=1e9; for(const d of opts){ const nx=e.cx+DX[d], ny=e.cy+DY[d]; let s=Math.random()*2; for(const p of pl) s-=Math.abs(p.cx-nx)+Math.abs(p.cy-ny); if(s<bs){ bs=s; b=d; } } return b; }
       if(pl.length&&Math.random()<Math.min(.8,.3+L*.04)){ let b=opts[0], bs=1e9; for(const d of opts){ const nx=e.cx+DX[d], ny=e.cy+DY[d]; let s=1e9; for(const p of pl) s=Math.min(s,Math.abs(p.cx-nx)+Math.abs(p.cy-ny)); if(s<bs){ bs=s; b=d; } } return b; }
       return opts[Math.random()*opts.length|0]; };
-    step(m,T.spd*(m.type==='ugle'?1:fast)*dt,choose);
-    if(m.type!=='ugle'){ m.cool-=dt; if(m.cool<=0&&!m.moving) for(const p of pl){ const d=los(m.cx,m.cy,p.cx,p.cy); if(d>=0&&d===m.dir){ m.cool=Math.max(1.2,rnd(2.2,4)-L*.12); shots.push({own:-1,cx:m.cx,cy:m.cy,dir:d,moving:false,t:0,spd:7.5}); sfx.mshot(); break; } } }
-    m.seen=T.vis||pl.some(p=>Math.abs(p.cx-m.cx)+Math.abs(p.cy-m.cy)<=2||los(p.cx,p.cy,m.cx,m.cy)>=0);
+    step(m,T.spd*(m.type==='ugle'?slow:fast)*dt,choose);
+    if(m.type!=='ugle'){ m.cool-=dt; if(m.cool<=0&&!m.moving) for(const p of pl){ const d=los(m.cx,m.cy,p.cx,p.cy); if(d>=0&&d===m.dir){ m.cool=Math.max(1.2,rnd(2.2,4)-L*.12); shots.push({own:-1,cx:m.cx,cy:m.cy,dir:d,moving:false,t:0,spd:7.5*Math.max(.65,slow)}); sfx.mshot(); break; } } }
+    if(m.flash>0) m.flash-=dt; m.seen=T.vis||m.flash>0||pl.some(p=>Math.abs(p.cx-m.cx)+Math.abs(p.cy-m.cy)<=2||los(p.cx,p.cy,m.cx,m.cy)>=0);
     if(G.phase!=='gold') for(const p of pl) if(Math.hypot(px(p)-px(m),py(p)-py(m))<11){ if(killPlayer(p)&&m.type!=='ugle'){ } }
   }
   // skudd
   for(const s of shots){ const ok=step(s,s.spd*dt,e=>e.dir,true); const x=px(s), y=py(s);
-    if(s.own>=0){ for(const m of mons) if(!m.gone&&m.born<=0&&Math.hypot(px(m)-x,py(m)-y)<11){ killMon(m,P[s.own]); s.gone=true; break; }
+    if(s.own>=0){ for(const m of mons) if(!m.gone&&m.born<=0&&Math.hypot(px(m)-x,py(m)-y)<11){ if(m.hp>1){ m.hp--; m.flash=.5; sfx.pop(); fx.push({t:'boom',x:px(m),y:py(m),a:.3,c:TYPES[m.type].rad}); } else killMon(m,P[s.own]); s.gone=true; break; }
       if(!s.gone&&duel) for(const p of P) if(p.i!==s.own&&!p.out&&!p.dead&&Math.hypot(px(p)-x,py(p)-y)<10){ if(killPlayer(p)) score(P[s.own],1000,x,y-10); s.gone=true; break; } }
     else for(const p of P) if(!p.out&&!p.dead&&Math.hypot(px(p)-x,py(p)-y)<9){ killPlayer(p); s.gone=true; break; }
     if(!ok) s.gone=true; }
@@ -631,6 +642,7 @@ const keys={}, stickV={x:0,y:0}; let touchFire=false;
 const kx=i=>i?(keys.arrowright?1:0)-(keys.arrowleft?1:0):(keys.d?1:0)-(keys.a?1:0), ky=i=>i?(keys.arrowup?1:0)-(keys.arrowdown?1:0):(keys.w?1:0)-(keys.s?1:0);
 const stick=$('stick'), knob=$('knob'); let sid=null;
 function stickMove(e){ const r=stick.getBoundingClientRect(), Rr=r.width/2; let dx=(e.clientX-r.left-Rr)/(Rr*.62), dy=(e.clientY-r.top-Rr)/(Rr*.62); const m=Math.hypot(dx,dy); if(m>1){ dx/=m; dy/=m; }
+  if(Math.abs(dx)>Math.abs(dy)) dy=0; else dx=0;   // bare fire retninger
   knob.style.transform=`translate(${dx*Rr*.5}px,${dy*Rr*.5}px)`; stickV.x=dx; stickV.y=-dy; }
 stick.addEventListener('pointerdown',e=>{ e.preventDefault(); sid=e.pointerId; try{stick.setPointerCapture(sid)}catch(_){ } stickMove(e); });
 stick.addEventListener('pointermove',e=>{ if(e.pointerId===sid) stickMove(e); });
