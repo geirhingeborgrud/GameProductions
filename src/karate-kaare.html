@@ -162,6 +162,7 @@ body.wide #keys{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;
     <div id="hsWin"><ol id="hsList"></ol></div>
     <div class="best" id="hsNote"></div>
     <div class="row"><button class="btn" id="hsAgain" type="button">Spill igjen</button></div>
+    <a id="hsHome" href="../index.html" style="display:block;margin-top:10px;padding:11px 10px;border:2px solid currentColor;border-radius:10px;color:inherit;text-align:center;text-decoration:none;font-weight:800;font-size:14px;letter-spacing:.04em">Tilbake til SpillSenteret</a>
   </div></div>
 
   <div class="overlay" id="result"><div class="card">
@@ -859,6 +860,7 @@ window.addEventListener('keyup',e=>{ const k=e.key.toLowerCase(); if(k==='arrowd
 const pin=$('pname'); try{ pin.value=cleanName(localStorage.getItem('karatekaare-navn')); }catch(e){}
 pin.addEventListener('input',()=>{ const v=cleanName(pin.value); if(v!==pin.value) pin.value=v; });
 function newRun(){ round=1; total=0; grade=0; phase='fight'; hsDone=false; pname=cleanName(pin.value)||'KÅRE'; NAMES[0]=pname; $('w0').querySelector('small').textContent=pname; try{ localStorage.setItem('karatekaare-navn',pname); }catch(e){} }
+if(window.KK_HOME){ const h=$('hsHome'); h.href=window.KK_HOME; h.target='_blank'; h.rel='noopener'; }
 $('hsAgain').addEventListener('click',()=>{ $('hs').classList.remove('show'); round=1; phase='fight'; F=[mkF(0,70),mkF(1,160),mkF(2,250)]; $('pad').classList.remove('bonus'); mode='menu'; $('menu').classList.add('show'); });
 $('start').addEventListener('click',()=>{ KK.init(); KK.resume(); newRun(); $('menu').classList.remove('show'); startRound(); });
 $('next').addEventListener('click',()=>{ $('result').classList.remove('show'); if((phase==='finale'||(phase==='fight'&&F[0].out))&&!hsDone){ showHS(); return; } if(phase==='finale'){ round=1; total=0; grade=0; phase='fight'; startRound(); return; } if(phase==='fight'&&!F[0].out){ startBonus(round%2===0?2:0,round>=3); return; } if(phase==='fight'){ round=1; total=0; grade=0; } else round++; phase='fight'; startRound(); });

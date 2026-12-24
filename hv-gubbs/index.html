@@ -351,15 +351,18 @@ const hs=(function(){
 #kkhs .kn{font-size:12px;font-weight:700;opacity:.8}
 #kkhs button{border:0;border-radius:8px;background:#ff6a1a;color:#fff;font:400 18px var(--font-display,"Arial Black",sans-serif);padding:13px 10px;cursor:pointer;box-shadow:0 4px 0 #9c3a06}
 #kkhs button:active{transform:translateY(3px);box-shadow:0 1px 0 #9c3a06}
-#kkhs button:focus-visible{outline:3px solid #fff;outline-offset:2px}`; document.head.appendChild(st); }
+#kkhs button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#kkhs .kh{display:block;margin-top:10px;padding:11px 10px;border:2px solid #b9c3d2;border-radius:10px;color:#e8edf5;text-align:center;text-decoration:none;font:800 14px/1.1 system-ui,sans-serif;letter-spacing:.04em}
+#kkhs .kh:focus-visible{outline:3px solid #fff;outline-offset:2px}`; document.head.appendChild(st); }
   function nameField(before,key,def){ style(); const d=document.createElement('div'); d.className='kkf'; const l=document.createElement('label'); l.htmlFor='kkname'; l.textContent='Navnet ditt (maks 10 bokstaver)';
     const i=document.createElement('input'); i.id='kkname'; i.type='text'; i.maxLength=10; i.autocomplete='off'; i.spellcheck=false; i.setAttribute('autocapitalize','characters'); i.placeholder=def;
     try{ i.value=clean(localStorage.getItem(key)); }catch(e){}
     i.addEventListener('input',()=>{ const v=clean(i.value); if(v!==i.value) i.value=v; }); for(const ev of ['keydown','keyup','pointerdown']) i.addEventListener(ev,e=>e.stopPropagation());
     d.append(l,i); before.parentNode.insertBefore(d,before);
     return ()=>{ const n=clean(i.value)||def; try{ localStorage.setItem(key,n); }catch(e){} i.blur(); return n; }; }
+  function homeLink(a){ const h=window.KK_HOME; a.href=h||'../index.html'; if(h){ a.target='_blank'; a.rel='noopener'; } }
   function show(o){ style();
-    if(!ov){ ov=document.createElement('div'); ov.id='kkhs'; ov.innerHTML='<div class="kc"><div class="kt">Æresgalleriet</div><h2>Toppscore</h2><div class="kw"><ol></ol></div><div class="kn"></div><button type="button">Spill igjen</button></div>'; document.body.appendChild(ov);
+    if(!ov){ ov=document.createElement('div'); ov.id='kkhs'; ov.innerHTML='<div class="kc"><div class="kt">Æresgalleriet</div><h2>Toppscore</h2><div class="kw"><ol></ol></div><div class="kn"></div><button type="button">Spill igjen</button><a class="kh">Tilbake til SpillSenteret</a></div>'; document.body.appendChild(ov); homeLink(ov.querySelector('.kh'));
       ov.querySelector('button').addEventListener('click',()=>{ ov.classList.remove('show'); again&&again(); }); }
     again=o.again; let list=null; try{ const a=JSON.parse(localStorage.getItem(o.key)); if(Array.isArray(a)&&a.length) list=a.filter(e=>e&&typeof e.s==='number').slice(0,10); }catch(e){}
     if(!list) list=o.seed.map(([n,s,g])=>({n,s,g}));
