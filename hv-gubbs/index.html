@@ -363,9 +363,11 @@ const hs=(function(){
       ov.querySelector('button').addEventListener('click',()=>{ ov.classList.remove('show'); again&&again(); }); }
     again=o.again; let list=null; try{ const a=JSON.parse(localStorage.getItem(o.key)); if(Array.isArray(a)&&a.length) list=a.filter(e=>e&&typeof e.s==='number').slice(0,10); }catch(e){}
     if(!list) list=o.seed.map(([n,s,g])=>({n,s,g}));
-    const me={n:o.name,s:o.score,g:o.tag||''}; list.push(me); list.sort((a,b)=>b.s-a.s); const top=list.slice(0,10), rank=top.indexOf(me);
+    list.forEach(e=>{ if(!e.r&&!o.seed.some(s=>s[0]===e.n&&s[1]===e.s)) e.r=1; });   // r = ekte spiller (ikke forhåndsutfylt)
+    const me={n:o.name,s:o.score,g:o.tag||'',r:1,d:Date.now()}; list.push(me); const mine=[me]; (o.others||[]).forEach(x=>{ const e={n:x.name,s:x.score,g:x.tag||'',r:1,d:Date.now()}; list.push(e); mine.push(e); });
+    list.sort((a,b)=>b.s-a.s); const top=list.slice(0,10), rank=top.indexOf(me);
     try{ localStorage.setItem(o.key,JSON.stringify(top)); }catch(e){}
-    const ol=ov.querySelector('ol'); ol.innerHTML=''; top.forEach((e,i)=>{ const li=document.createElement('li'); if(e===me) li.className='me';
+    const ol=ov.querySelector('ol'); ol.innerHTML=''; top.forEach((e,i)=>{ const li=document.createElement('li'); if(mine.includes(e)) li.className='me';
       const r=document.createElement('i'); r.textContent=(i+1)+'.'; const n=document.createElement('span'); n.textContent=String(e.n).slice(0,10); const g=document.createElement('small'); g.textContent=String(e.g||'').slice(0,12); n.appendChild(g);
       const sc=document.createElement('b'); sc.textContent=e.s; li.append(r,n,sc); ol.appendChild(li); });
     ov.querySelector('.kn').textContent=rank>=0?'Du kom på '+(rank+1)+'. plass med '+o.score+' poeng.':'Du fikk '+o.score+' poeng. Det holdt ikke til topp ti denne gangen.';
