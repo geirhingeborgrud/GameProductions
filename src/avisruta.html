@@ -120,7 +120,7 @@ body.wide #keys{display:flex;position:absolute;left:50%;bottom:12px;transform:tr
       <li><b>Styresirkelen</b> til venstre: ◀ ▶ svinger, ▲ gir fart og ▼ bremser.</li>
       <li><b>Kast-knappen</b> til høyre kaster mot nærmeste abonnent. Pila viser hvilken side.</li>
       <li>Sikt på <b>gule postkasser</b> (100 poeng) eller <b>oransje dører</b> (50 poeng).</li>
-      <li>Plukk <b>bonusstjerner</b>. Fra runde 2 skifter været, og elg, kamel og sinte abonnenter kan dukke opp.</li>
+      <li>Plukk <b>bonusstjerner</b>. Fra runde 2 skifter været, og elg, kamel, isbjørn og sinte abonnenter kan dukke opp. Pass på hunder som kommer bakfra.</li>
     </ul>
     <div class="chars" id="chars" role="group" aria-label="Velg avisbud"><button type="button" data-c="0">Jente</button><button type="button" data-c="1">Gutt</button><button type="button" data-c="2">Alien</button></div>
     <div class="row"><button class="btn" id="start" type="button">Start ruta</button><button id="mute" type="button">Lyd på</button></div>
@@ -282,6 +282,11 @@ function legs4(g,mat,xs,zs,y,len,w){ g.userData.legs=[]; for(const x of xs) for(
 function mooseM(){ const g=new T.Group(); M(G.box,MA.moose,g,.75,.95,2.0,0,1.75,0); M(G.box,MA.moose,g,.6,.5,.5,0,2.2,-.7); M(G.box,MA.moose,g,.36,.8,.4,0,2.15,-1.1).rotation.x=.5; M(G.box,MA.moose,g,.34,.42,.75,0,2.5,-1.55); M(G.box,MA.mooseD,g,.38,.36,.3,0,2.42,-1.95); M(G.box,MA.mooseD,g,.1,.3,.1,0,2.1,-1.5);
   for(const s of [-1,1]){ M(G.box,MA.mooseD,g,.08,.2,.14,s*.2,2.78,-1.3); const a=M(G.box,MA.antler,g,.75,.06,.5,s*.55,2.95,-1.35); a.rotation.z=s*.35; for(let k=0;k<3;k++) M(G.box,MA.antler,g,.07,.28,.07,s*(.5+k*.2),3.12+k*.06,-1.2-k*.12); }
   M(G.box,MA.mooseD,g,.1,.3,.1,0,1.95,1.0); legs4(g,MA.mooseD,[-.26,.26],[-.75,.75],1.3,1.3,.16); return g; }
+function bearM(){ const g=new T.Group(), w=L(0xf4f6f8), d=L(0x20242a); M(G.box,w,g,.95,.9,2.0,0,1.25,0); M(G.sph,w,g,.5,.5,.5,0,1.5,.55); M(G.box,w,g,.6,.55,.6,0,1.5,-1.15); M(G.box,w,g,.34,.3,.4,0,1.4,-1.6);
+  M(G.box,d,g,.14,.1,.08,0,1.44,-1.82); for(const s of [-1,1]){ M(G.box,w,g,.14,.14,.08,s*.22,1.84,-1.0); M(G.box,d,g,.06,.06,.04,s*.16,1.6,-1.46); } M(G.box,w,g,.16,.16,.16,0,1.4,1.05);
+  legs4(g,w,[-.3,.3],[-.7,.7],.85,.85,.26); return g; }
+function kiteM(){ const g=new T.Group(), k=new T.Group(); k.position.y=1.15; const a=M(G.oct,L(0xe8332a),k,2.1,3,.15,0,0,0,false); M(G.box,L(0xffd23f),k,1.0,.06,.1,0,.15,0,false); M(G.box,L(0xffd23f),k,.06,1.4,.1,0,0,0,false);
+  for(let i=0;i<5;i++) M(G.box,i%2?L(0xffd23f):L(0x2f7fd6),k,.2,.1,.05,Math.sin(i)*.12,-.85-i*.2,0,false); k.rotation.z=.25; g.add(k); g.userData.k=k; return g; }
 function camelM(){ const g=new T.Group(); M(G.box,MA.camel,g,.7,.8,1.8,0,1.7,0); M(G.sph,MA.camel,g,.3,.38,.36,0,2.25,-.4); M(G.sph,MA.camel,g,.3,.38,.36,0,2.25,.4); M(G.box,MA.camel,g,.3,1.2,.32,0,2.35,-1.05).rotation.x=.35; M(G.box,MA.camel,g,.3,.34,.6,0,3.0,-1.4); M(G.box,MA.camelD,g,.26,.22,.22,0,2.93,-1.75);
   for(const s of [-1,1]) M(G.box,MA.camelD,g,.07,.14,.1,s*.13,3.22,-1.2); M(G.box,MA.camelD,g,.07,.6,.07,0,1.7,.95); M(G.box,L(0xc2262b),g,.74,.3,.7,0,2.02,0); M(G.box,MT.mark,g,.76,.06,.72,0,2.18,0,false);
   legs4(g,MA.camelD,[-.24,.24],[-.65,.65],1.3,1.3,.15); return g; }
@@ -297,9 +302,9 @@ function obsMesh(o){ let g;
   else if(o.type==='bundle'){ g=new T.Group(); const b=new T.Group(); b.position.y=.7; M(G.box,MT.paper,b,.7,.4,.5,0,0,0); M(G.box,MT.band,b,.72,.42,.1,0,0,0,false); M(G.box,MT.band,b,.1,.42,.52,0,0,0,false); g.add(b); g.userData.b=b;
     const r=M(G.ring,MT.mark,g,1.5,1.5,1,0,.06,0,false); r.rotation.x=Math.PI/2; }
   else if(o.type==='bonus'){ g=new T.Group(); const b=new T.Group(); b.position.y=.9; M(G.oct,MT.mark,b,1.5,2.1,1.5,0,0,0,false); M(G.oct,MT.markD,b,.8,1.1,.8,0,0,0,false); g.add(b); g.userData.b=b; }
-  else if(o.type==='moose') g=mooseM(); else if(o.type==='camel') g=camelM(); else if(o.type==='angry') g=angryM();
+  else if(o.type==='moose') g=mooseM(); else if(o.type==='camel') g=o.bear?bearM():camelM(); else if(o.type==='kite') g=kiteM(); else if(o.type==='angry') g=angryM();
   else g=dogM();
-  g.position.set(o.x,0,-o.s); if(o.type==='dog'||o.type==='moose'||o.type==='angry') g.rotation.y=o.dir>0?-Math.PI/2:Math.PI/2; if(o.type==='camel') g.rotation.y=Math.PI; world.add(g); o.m=g; }
+  g.position.set(o.x,0,-o.s); if(o.type==='dog'||o.type==='moose'||o.type==='angry') g.rotation.y=o.dir>0?-Math.PI/2:Math.PI/2; if(o.type==='camel') g.rotation.y=Math.PI; if(o.type==='dog') g.visible=false; world.add(g); o.m=g; }
 
 /* ---------- syklist ---------- */
 const rider=new T.Group(); rider.scale.setScalar(1.3); scene.add(rider);
@@ -407,12 +412,13 @@ function genRound(round,attract){
   for(let s=endS+8;s<endS+60;s+=6) for(const side of [-1,1]) tree(side*rnd(5,16),s,rnd(.8,1.5));
   // målstrek
   for(let i=0;i<13;i++) for(let j=0;j<2;j++) M(G.box,(i+j)%2?MT.dark:MT.white,world,.4,.02,.4,-2.4+i*.4,.04,-(endS-4)-j*.4,false);
-  const speed=Math.min(7.2+round*.65,13)-(round===2?.7:night?.5:0), gap=Math.max(10.5,19-round*1.2)*ease;
+  const TR=THEMES[(round-1)%8]; const speed=Math.min(7.2+round*.65,13)-(round===2?.7:night?.5:0), gap=Math.max(10.5,19-round*1.2)*ease;
   if(!attract){ let s=62, since=0;
     while(s<endS-18){ const r=Math.random(); let o;
       if(since>88){ o={type:'bundle',x:rnd(-1.8,1.8),s,w:.9,h:.9}; since=0; }
       else if(round>=2&&r>.9){ const side=Math.random()<.5?-1:1; o={type:'moose',x:side*5.2,s,w:2.3,h:.9,dir:-side,vx:0,sp:1.9+round*.12}; }
-      else if(round>=2&&r>.82&&r<=.9){ const v=1.1; o={type:'camel',x:Math.random()<.5?1.2:-1.2,s:s*(1+v/speed),w:.9,h:2.3,vs:-v}; }
+      else if(round>=2&&r>.82&&r<=.9){ const v=1.1; o={type:'camel',bear:TR.snow?1:0,x:Math.random()<.5?1.2:-1.2,s:s*(1+v/speed),w:.9,h:2.3,vs:-v}; }
+      else if(TR.gust&&r>.09&&r<.3) o={type:'kite',x:0,s,w:1.2,h:.7,ph:rnd(0,6),sp:rnd(1.1,1.6)};
       else if(round>=2&&r<.09){ const h=houses.reduce((a,b)=>Math.abs(b.s-s)<Math.abs(a.s-s)?b:a); o={type:'angry',x:h.side*5.3,s:h.s,w:.7,h:.7,dir:-h.side,vx:0}; }
       else if(r<.24) o={type:'cone',x:rnd(-2,2),s,w:.5,h:.5};
       else if(r<.44) o=night?null:{type:'hole',x:rnd(-1.8,1.8),s,w:1.1,h:.9};
@@ -478,9 +484,10 @@ function update(dt){
   for(const o of g.obs){
     if(o.gone) continue;
     if(o.vs){ o.s+=o.vs*dt; o.m.position.z=-o.s; }
-    if(o.type==='dog'){ if(!o.vx&&!o.shy&&o.s-g.dist<16){ if(U.bell){ o.shy=1; sfx.bell(); pop(g.bx,2,g.dist+2,'Pling!','#fff'); } else { o.vx=o.dir*o.sp; sfx.bark(); } } o.x+=o.vx*dt; o.m.position.x=o.x; if(Math.abs(o.x)>4.6&&o.vx) o.vx=0,o.x=99; }
+    if(o.type==='dog'){ if(!o.vx&&!o.shy&&o.s-g.dist<16){ if(U.bell){ o.shy=1; sfx.bell(); pop(g.bx,2,g.dist+2,'Pling!','#fff'); } else { o.vx=o.dir*o.sp; o.s=g.dist-3.6; o.x=-o.dir*3.8; o.vs=g.v+2.6; o.m.visible=true; o.m.rotation.y=-o.dir*.9; sfx.bark(); pop(o.x*.6,2,g.dist+3,'Hund bakfra!','#ffd23f'); } } o.x+=o.vx*dt; o.m.position.x=o.x; if(Math.abs(o.x)>4.6&&o.vx){ o.vx=0; o.vs=0; o.x=99; o.gone=true; o.m.visible=false; continue; } }
     if(o.type==='moose'){ if(!o.vx&&!o.run&&o.s-g.dist<26){ o.run=1; o.vx=o.dir*o.sp; KK.tone(110,.6,'saw',.09,70); KK.tone(82,.7,'tri',.14,60,.1); pop(o.x*.6,3,o.s,'Elg i veien!','#ffd23f'); } o.x+=o.vx*dt; o.m.position.x=o.x; if(Math.abs(o.x)>7.5&&o.vx){ o.vx=0; o.x=99; } }
-    if(o.type==='camel'&&!o.run&&o.s-g.dist<24){ o.run=1; KK.tone(180,.5,'saw',.07,120); KK.tone(150,.4,'saw',.07,100,.35); pop(o.x,3.6,o.s,'En kamel?!','#ffd23f'); }
+    if(o.type==='camel'&&!o.run&&o.s-g.dist<24){ o.run=1; KK.tone(180,.5,'saw',.07,120); KK.tone(150,.4,'saw',.07,100,.35); pop(o.x,3.6,o.s,o.bear?'En isbjørn?!':'En kamel?!','#ffd23f'); }
+    if(o.type==='kite'){ o.x=Math.sin(tG*o.sp+o.ph)*2.4; o.m.position.x=o.x; if(!o.run&&o.s-g.dist<26){ o.run=1; KK.tone(700,.25,'tri',.05,1100); pop(o.x,3,o.s,'Drage i vinden!','#ffd23f'); } }
     if(o.type==='angry'){ if(!o.run&&o.s-g.dist<24){ o.run=1; o.vx=o.dir*4.4; sfx.scold(); pop(o.x*.7,3,o.s,'Hvor er avisa mi?!','#ff7b6b'); } if(o.run===1){ o.x+=o.vx*dt; if(o.dir*o.x>=-.2-Math.abs(g.bx)*.0&&Math.abs(o.x)<1.1){ o.run=2; o.vx=0; } o.m.position.x=o.x; } }
     if(o.s<g.dist-14){ o.gone=true; o.m.visible=false; continue; }
     if(Math.abs(o.x-g.bx)<o.w*.43+.25&&Math.abs(o.s-g.dist)<o.h*.43+.6){
@@ -753,6 +760,7 @@ function render(dt){
   const pu=(Math.sin(tG*6)+1)/2;
   for(const h of st.houses){ if(!h.ring||h.s<dist-6||h.s>dist+70) continue; h.ring.scale.setScalar(.9+pu*.5); h.dm.rotation.y=tG*3; h.dm.position.y=3.3+pu*.25; }
   for(const o of st.obs){ if(o.gone||o.s>dist+70) continue; if(o.type==='bundle'||o.type==='bonus'){ o.m.userData.b.rotation.y=tG*(o.type==='bonus'?4:2); o.m.userData.b.position.y=.7+Math.sin(tG*4)*.12; }
+    else if(o.type==='kite'){ const k=o.m.userData.k; k.position.y=1.15+Math.sin(tG*2.3+o.ph)*.25; k.rotation.z=.25+Math.sin(tG*3+o.ph)*.3; k.rotation.y=Math.sin(tG*1.7+o.ph)*.5; }
     else if(o.type==='dog'&&o.vx){ const w=Math.sin(tG*22)*.7; o.m.userData.legs.forEach((l,i)=>l.rotation.x=i%2?w:-w); o.m.userData.tail.rotation.y=Math.sin(tG*30)*.6; }
     else if(o.type==='moose'&&o.vx||o.type==='camel'){ const w=Math.sin(tG*(o.type==='camel'?5:7))*.4; o.m.userData.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3)?w:-w); if(o.type==='camel') o.m.rotation.z=Math.sin(tG*5)*.03; }
     else if(o.type==='angry'){ const w=o.run===1?Math.sin(tG*20)*.8:0; o.m.userData.legs.forEach((l,i)=>l.rotation.x=i?w:-w); o.m.userData.arms.forEach((a,i)=>a.rotation.z=(i?-1:1)*(.35+(o.run?Math.sin(tG*16+i)*.35:0))); if(o.run===2) o.m.position.y=Math.abs(Math.sin(tG*9))*.18; } }
