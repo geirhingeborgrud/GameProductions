@@ -99,7 +99,7 @@ canvas{width:100%;height:auto;max-width:none}
 #two.on{display:flex}
 #stage{max-width:620px}
 #p2chip{display:none} body.two #p2chip{display:flex}
-#p1chip b{color:#5ad1ff} #p2chip b{color:#ffd23f}
+#p1chip b{color:#8fa6ff} #p2chip b{color:#ffd23f}
 .card{max-width:380px}
 </style>
 </head>
@@ -199,17 +199,17 @@ const sfx={
 
 /* ---------- figurer: egne 8x8-piksler, tegnet dobbelt så store ---------- */
 const SPR={
-  hero:[['..bbbb..','.bbbbbw.','..ssss..','.aaaaakk','.aaaaa..','..aaaa..','..a..a..','.kk..kk.'],['...aa...','..kkkk..']],
+  hero:[['...aaaa....','..aaaaaw...','.aaaaaaaa..','...aaa.....','..aaaa.....','.baaaaakkkk','.baaaa.k...','..aaaa.....','..aa.aa....','.aa...aa...','aa.....aa..'],['...aaa.....','...aa......','..aaa......']],
   tusse:[['a......a','aa.aa.aa','.aaaaaa.','.awaawa.','.aaaaaa.','..akka..','.aa..aa.','aa....aa'],['..a..a..','..a..a..']],
   draug:[['..aaaa..','.aaaaaa.','.awkawk.','.aaaaaa.','aaaaaaaa','a.aaaa.a','..a..a..','.a....a.'],['.a....a.','..a..a..']],
   nokk:[['a..aa..a','.aaaaaa.','aawaawaa','aaaaaaaa','.akkkka.','..aaaa..','.a.aa.a.','a..aa..a'],['a..aa..a','.a.aa.a.']],
   ugle:[['a.a..a.a','aaaaaaaa','awkaakwa','aaabbaaa','.aaaaaa.','aaaaaaaa','a.aaaa.a','...bb...'],['.aaaaaa.','..b..b..']],
   konge:[['b.b..b.b','bbbbbbbb','.assssa.','.swkswk.','aaassaaa','aaaaaaaa','.aaaaaa.','.aa..aa.'],['.aaaaaa.','aa....aa']]
 };
-function spr(name,x,y,pal,frame,flip,alpha){ const s=SPR[name], rows=frame?s[0].slice(0,6).concat(s[1]):s[0]; if(alpha!=null) ctx.globalAlpha=alpha;
-  for(let r=0;r<8;r++) for(let c=0;c<8;c++){ const ch=rows[r][flip?7-c:c]; if(ch==='.') continue; ctx.fillStyle=pal[ch]||'#fff'; ctx.fillRect(Math.round(x)-8+c*2,Math.round(y)-8+r*2,2,2); }
+function spr(name,x,y,pal,frame,flip,alpha){ const s=SPR[name], n=s[0].length, rows=frame?s[0].slice(0,n-s[1].length).concat(s[1]):s[0]; if(alpha!=null) ctx.globalAlpha=alpha;
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++){ const ch=rows[r][flip?n-1-c:c]; if(ch==='.') continue; ctx.fillStyle=pal[ch]||'#fff'; ctx.fillRect(Math.round(x)-n+c*2,Math.round(y)-n+r*2,2,2); }
   ctx.globalAlpha=1; }
-const PALS={p0:{a:'#2f7fd6',b:'#ffd23f',s:'#f0c090',k:'#cfd6e0',w:'#fff'},p1:{a:'#e0a81e',b:'#e8553a',s:'#f0c090',k:'#cfd6e0',w:'#fff'},
+const PALS={p0:{a:'#6f8cff',b:'#4a62c8',k:'#b9c6ff',w:'#fff'},p1:{a:'#e6e07a',b:'#b0aa48',k:'#fff7b0',w:'#fff'},
   tusse:{a:'#4fc46a',k:'#0d2a14',w:'#fff'},draug:{a:'#a06bff',k:'#1a0d33',w:'#fff'},nokk:{a:'#ff4a3d',k:'#330b08',w:'#ffe36a'},
   ugle:{a:'#ffcc33',b:'#ff7a1a',k:'#2a1c00',w:'#fff'},konge:{a:'#3a5bd8',b:'#ffd23f',s:'#cfe0ff',k:'#0a1030',w:'#fff'}};
 const TYPES={tusse:{spd:2.3,pts:100,vis:1,rad:'#4fc46a'},draug:{spd:3.1,pts:200,vis:0,rad:'#a06bff'},nokk:{spd:4,pts:500,vis:0,rad:'#ff4a3d'},ugle:{spd:5.2,pts:1000,vis:1,rad:'#ffcc33'},konge:{spd:0,pts:2500,vis:1,rad:'#ffffff'}};
@@ -348,14 +348,14 @@ function render(){
     if(m.seen||T.vis) spr(m.type,x,y,PALS[m.type],fr,m.dir===2); else if(Math.floor(tG*8+m.age*3)%9===0) R('rgba(255,255,255,.18)',x-1,y+4,2,2); }
   // spillere
   for(const p of P){ if(p.out||p.dead>0) continue; if(p.inv>0&&Math.floor(tG*14)%2) continue; const x=px(p), y=py(p); spr('hero',x,y,PALS['p'+p.i],Math.floor(p.walk||0)%2,p.face===2);
-    if(p.face===1) R('#cfd6e0',x-1,y+7,2,4); if(p.face===3) R('#cfd6e0',x-1,y-12,2,4); }
+    if(p.face===1) R(PALS['p'+p.i].k,x+3,y+1,2,10); if(p.face===3) R(PALS['p'+p.i].k,x+3,y-12,2,10); }
   // skudd og effekter
   for(const s of shots){ const x=Math.round(px(s)), y=Math.round(py(s)), c=s.own<0?'#ff5a4a':s.own?'#ffe36a':'#8fe0ff'; if(s.dir%2) R(c,x-1,y-3,2,6); else R(c,x-3,y-1,6,2); }
   for(const f of fx){ if(f.t==='boom'){ const u=f.a/.7, r=3+u*11; ctx.globalAlpha=1-u; for(let k=0;k<8;k++){ const a=k*Math.PI/4+u; R(k%2?f.c:'#fff',f.x+Math.cos(a)*r-1,f.y+Math.sin(a)*r-1,2,2); } ctx.globalAlpha=1; }
     else { ctx.font='bold 8px monospace'; ctx.textAlign='center'; ctx.fillStyle='#07060f'; ctx.fillText(f.s,f.x+1,f.y-f.a*14+1); ctx.fillStyle='#ffe36a'; ctx.fillText(f.s,f.x,f.y-f.a*14); } }
   // bunnfelt: liv, radar
   const by=y0+ROWS*C+8;
-  P.forEach(p=>{ for(let k=0;k<Math.max(0,p.lives-(p.dead>0||p.out?0:1));k++) spr('hero',p.i?BW-14-k*18:14+k*18,by+12,PALS['p'+p.i],0,!!p.i); if(p.out){ ctx.font='bold 8px monospace'; ctx.textAlign=p.i?'right':'left'; ctx.fillStyle='#8a8fa8'; ctx.fillText('UTE',p.i?BW-6:6,by+16); } });
+  P.forEach(p=>{ for(let k=0;k<Math.max(0,p.lives-(p.dead>0||p.out?0:1));k++) spr('hero',p.i?BW-14-k*24:14+k*24,by+12,PALS['p'+p.i],0,!!p.i); if(p.out){ ctx.font='bold 8px monospace'; ctx.textAlign=p.i?'right':'left'; ctx.fillStyle='#8a8fa8'; ctx.fillText('UTE',p.i?BW-6:6,by+16); } });
   const rw=6, rh=5, rx=(BW-COLS*rw)/2, ry=by+1; R(wc[0],rx-3,ry-3,COLS*rw+6,ROWS*rh+6); R('#07060f',rx-1,ry-1,COLS*rw+2,ROWS*rh+2);
   for(const m of mons) if(m.born<=0) R(TYPES[m.type].rad,rx+m.cx*rw+1,ry+m.cy*rh+1,rw-2,rh-2);
   for(const p of P) if(!p.out&&!p.dead) R(p.i?'#ffd23f':'#5ad1ff',rx+p.cx*rw+2,ry+p.cy*rh+1,2,rh-2);
