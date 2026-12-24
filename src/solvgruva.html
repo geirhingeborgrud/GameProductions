@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Trollgruva</title>
-<meta name="claude:search" content="Trollgruva er et labyrintspill for mobil og PC der én eller to gruvejegere rydder gruveganger for tusser, usynlige draugar og raske nøkker. Radar, sidetunneler, gullugle som gir dobbel poengsum og Bergkongen som sjef. To spillere kan dele tastatur, i samarbeid eller duell. Et Kvernbitt Kraft-produkt.">
+<title>Sølvgruva</title>
+<meta name="claude:search" content="Sølvgruva er et labyrintspill for mobil og PC der én eller to gruvejegere rydder gruveganger for tusser, usynlige draugar og raske nøkker. Radar, sidetunneler, gullugle som gir dobbel poengsum og Bergkongen som sjef. To spillere kan dele tastatur, i samarbeid eller duell. Et Kvernbitt Kraft-produkt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -85,9 +85,12 @@ body.wide #keys{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;
 .logo svg{display:block;width:100%;height:auto}
 
 :root{--panel:#1d1a33;--khaki:#e4e0f2;--olive:#0d0b1a;--ink:#07060f}
-#arena{flex:none;width:100%}
-canvas{width:100%;height:auto;max-width:none}
-#pad{flex:1;min-height:0}
+#arena{flex:1;min-height:0;width:100%;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+canvas{width:auto;height:auto;max-width:none;aspect-ratio:auto}
+#pad{flex:none;height:128px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px calc(12px + env(safe-area-inset-bottom))}
+#stick{width:104px;height:104px;flex:none}
+#btns{display:block;height:auto;flex:none}
+#fire{width:100px;height:100px;border-radius:50%;font-size:17px}
 #stick{background:radial-gradient(circle at 50% 45%,#4a4480,#15122a 72%)}
 .btn{font-size:16px}
 .card h2{color:#ffd23f}
@@ -110,7 +113,7 @@ canvas{width:100%;height:auto;max-width:none}
     <div class="chip"><small>Gang</small><b id="lvl">1</b></div>
     <div class="chip grow" id="p2chip"><small id="n2">Spiller 2</small><b id="s2">0</b></div>
   </div>
-  <div id="arena"><canvas id="c" width="288" height="224"></canvas><div id="banner"></div></div>
+  <div id="arena"><canvas id="c" width="288" height="282"></canvas><div id="banner"></div></div>
   <div id="keys"></div>
   <div id="pad">
     <div id="stick" aria-label="Styresirkel"><span class="u">▲</span><span class="d">▼</span><span class="l">◀</span><span class="r">▶</span><div id="knob"></div></div>
@@ -119,7 +122,7 @@ canvas{width:100%;height:auto;max-width:none}
 
   <div class="overlay show" id="menu"><div class="card">
     <div class="tag">Et Kvernbitt Kraft-produkt</div>
-    <h1 class="logo"><svg viewBox="0 0 320 150" role="img" aria-label="Trollgruva" style="font-family:var(--font-display)"><defs>
+    <h1 class="logo"><svg viewBox="0 0 320 150" role="img" aria-label="Sølvgruva" style="font-family:var(--font-display)"><defs>
 <radialGradient id="lg-glow" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#ffd23f" stop-opacity=".55"/><stop offset=".5" stop-color="#ff7a1a" stop-opacity=".18"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>
 <linearGradient id="lg-rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4470"/><stop offset="1" stop-color="#1d1a33"/></linearGradient>
 <linearGradient id="lg-txt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
@@ -136,13 +139,13 @@ canvas{width:100%;height:auto;max-width:none}
 <path d="M132 70l16 4M188 70l-16 4" stroke="#b6ff6a" stroke-width="2" stroke-linecap="round" opacity=".7"/></g>
 <g transform="translate(232 30)"><path d="M0 0h10l3 6v14H-3V6z" fill="#3a3550" stroke="#07060f" stroke-width="1.5"/><rect x="-1" y="7" width="12" height="11" fill="#ffd23f"/><path d="M5 9c3 3 3 5 0 8c-3-3-3-5 0-8z" fill="#ff7a1a"/><path d="M5-6v6" stroke="#8a84a8" stroke-width="2"/></g>
 <g transform="rotate(-28 62 60)"><rect x="59" y="34" width="6" height="62" rx="2" fill="url(#lg-wood)" stroke="#2a1a0c" stroke-width="1.5"/><path d="M34 40q28-18 56 0l-4 6q-24-12-48 0z" fill="#cfd6e0" stroke="#07060f" stroke-width="1.5"/></g>
-<text x="160" y="140" text-anchor="middle" font-size="31" fill="#07060f" stroke="#07060f" stroke-width="7" stroke-linejoin="round">TROLLGRUVA</text>
-<text x="160" y="140" text-anchor="middle" font-size="31" fill="url(#lg-txt)">TROLLGRUVA</text></svg></h1>
+<text x="160" y="140" text-anchor="middle" font-size="31" fill="#07060f" stroke="#07060f" stroke-width="7" stroke-linejoin="round">SØLVGRUVA</text>
+<text x="160" y="140" text-anchor="middle" font-size="31" fill="url(#lg-txt)">SØLVGRUVA</text></svg></h1>
     <ul class="how">
       <li><b>Rydd gruvegangen</b> for troll. Du har ett skudd i lufta om gangen, så sikt godt.</li>
       <li><b>Tusser</b> ser du alltid. <b>Draugar</b> og <b>nøkker</b> er usynlige til de er nær eller i skuddlinja – følg med på radaren.</li>
       <li><b>Sidetunnelene</b> tar deg til motsatt side, og stenger en kort stund etter bruk.</li>
-      <li>Etter siste troll kommer <b>Gullugla</b>: treff den for dobbel poengsum i neste gang. Av og til følger <b>Bergkongen</b> etter.</li>
+      <li>Etter siste troll kommer <b>Gullugla</b>: treff den for et ekstra liv og dobbel poengsum i neste gang. Av og til følger <b>Bergkongen</b> etter.</li>
     </ul>
     <div class="seg" id="segN"><button type="button" data-n="1" aria-pressed="true">1 spiller</button><button type="button" data-n="2" aria-pressed="false">2 spillere</button></div>
     <div id="two">
@@ -168,7 +171,7 @@ canvas{width:100%;height:auto;max-width:none}
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const cv=$('c'), ctx=cv.getContext('2d'), BW=288, BH=224, C=24, COLS=11, ROWS=7, MX=12, MY=6, TR=3;
+const cv=$('c'), ctx=cv.getContext('2d'), BW=288, C=24, COLS=11, MX=12, MY=6; let ROWS=9, TR=4, BH=MY+ROWS*C+60;
 const rnd=(a,b)=>a+Math.random()*(b-a), DX=[1,0,-1,0], DY=[0,1,0,-1];
 
 /* Nykomponert gruvemarsj: mørk, trippende bass og en kort, urolig melodi */
@@ -255,7 +258,8 @@ function los(ax,ay,bx,by){ if(ay===by){ const s=Math.sign(bx-ax); for(let x=ax;x
 const cellOf=e=>e.moving&&e.t>.5?[(e.cx+DX[e.dir]+COLS)%COLS,e.cy+DY[e.dir]]:[e.cx,e.cy];
 
 /* ---------- spill, ganger og bølger ---------- */
-function newGame(){ G={level:0,dbl:false,dblNext:false}; P=[]; for(let i=0;i<nPl;i++) P.push({i,score:0,lives:3,out:false,kills:0}); document.body.classList.toggle('two',nPl===2); $('n1').textContent=names[0]; $('n2').textContent=names[1]; nextLevel(); mode='play'; }
+function setRows(){ const a=$('arena'), wide=document.body.classList.contains('wide'); let r=wide?9:Math.floor((a.clientHeight/Math.max(1,a.clientWidth)*BW-66)/C); r=Math.max(9,Math.min(13,r)); if(r%2===0) r--; ROWS=r; TR=r>>1; BH=MY+ROWS*C+14+ROWS*(r>9?4:5); cv.width=BW; cv.height=BH; fit(); }
+function newGame(){ setRows(); G={level:0,dbl:false,dblNext:false}; P=[]; for(let i=0;i<nPl;i++) P.push({i,score:0,lives:3,out:false,kills:0}); document.body.classList.toggle('two',nPl===2); $('n1').textContent=names[0]; $('n2').textContent=names[1]; nextLevel(); mode='play'; }
 function place(p){ p.cx=p.i?COLS-1:0; p.cy=ROWS-1; p.dir=p.face=p.i?2:0; p.moving=false; p.t=0; p.dead=0; p.inv=2.5; p.cool=0; }
 function nextLevel(){ G.level++; G.dbl=G.dblNext; G.dblNext=false; genMaze(G.level); mons=[]; shots=[]; fx=[]; tunT=0; P.forEach(p=>{ if(!p.out) place(p); });
   const L=G.level, q=[]; for(let i=0;i<Math.min(4+L,9);i++) q.push('tusse'); for(let i=0;i<Math.min(L-1,6);i++) q.push('draug'); for(let i=0;i<Math.min(Math.max(0,L-3),5);i++) q.push('nokk');
@@ -266,7 +270,7 @@ function spawn(type){ const [cx,cy]=freeCell(type==='ugle'?3:4); const m={type,c
 const alive=()=>P.filter(p=>!p.out&&!p.dead);
 function score(p,pts,x,y){ const v=pts*(G.dbl?2:1); p.score+=v; fx.push({t:'txt',x,y,a:0,s:'+'+v}); hud(); }
 function killMon(m,p){ m.gone=true; fx.push({t:'boom',x:px(m),y:py(m),a:0,c:TYPES[m.type].rad}); sfx.pop(); if(p){ p.kills++; score(p,TYPES[m.type].pts,px(m),py(m)-10); }
-  if(m.type==='ugle'){ G.dblNext=true; sfx.owl(); banner('Dobbel poengsum!','i neste gang',1.4); } if(m.type==='konge') banner('Bergkongen falt!','',1.4); }
+  if(m.type==='ugle'){ G.dblNext=true; sfx.owl(); const xl=p&&p.lives<5; if(xl) p.lives++; banner(xl?'Ekstra liv!':'Dobbel poengsum!',xl?'og dobbel poengsum i neste gang':'i neste gang',1.6); } if(m.type==='konge') banner('Bergkongen falt!','',1.4); }
 function killPlayer(p){ if(p.dead||p.inv>0||p.out) return false; p.dead=1.6; p.lives--; sfx.die(); fx.push({t:'boom',x:px(p),y:py(p),a:0,c:'#fff'}); try{navigator.vibrate&&navigator.vibrate(120)}catch(e){} return true; }
 function gameOver(){ mode='over'; const tot=P.reduce((a,p)=>a+p.score,0); $('ovTag').textContent='Gang '+G.level+' · '+GANGER[(G.level-1)%GANGER.length];
   $('ovStats').innerHTML=''; P.forEach(p=>{ const dt=document.createElement('dt'), dd=document.createElement('dd'); dt.textContent=names[p.i]; dd.textContent=p.score+' poeng'; $('ovStats').append(dt,dd); });
@@ -356,7 +360,7 @@ function render(){
   // bunnfelt: liv, radar
   const by=y0+ROWS*C+8;
   P.forEach(p=>{ for(let k=0;k<Math.max(0,p.lives-(p.dead>0||p.out?0:1));k++) spr('hero',p.i?BW-12-k*20:12+k*20,by+12,PALS['p'+p.i],0,!!p.i); if(p.out){ ctx.font='bold 8px monospace'; ctx.textAlign=p.i?'right':'left'; ctx.fillStyle='#8a8fa8'; ctx.fillText('UTE',p.i?BW-6:6,by+16); } });
-  const rw=6, rh=5, rx=(BW-COLS*rw)/2, ry=by+1; R(wc[0],rx-3,ry-3,COLS*rw+6,ROWS*rh+6); R('#07060f',rx-1,ry-1,COLS*rw+2,ROWS*rh+2);
+  const rw=6, rh=ROWS>9?4:5, rx=(BW-COLS*rw)/2, ry=by+1; R(wc[0],rx-3,ry-3,COLS*rw+6,ROWS*rh+6); R('#07060f',rx-1,ry-1,COLS*rw+2,ROWS*rh+2);
   for(const m of mons) if(m.born<=0) R(TYPES[m.type].rad,rx+m.cx*rw+1,ry+m.cy*rh+1,rw-2,rh-2);
   for(const p of P) if(!p.out&&!p.dead) R(p.i?'#ffd23f':'#5ad1ff',rx+p.cx*rw+2,ry+p.cy*rh+1,2,rh-2);
   if(G&&G.dbl){ ctx.font='bold 8px monospace'; ctx.textAlign='left'; ctx.fillStyle='#ffcc33'; ctx.fillText('x2',rx+COLS*rw+7,ry+9); }
@@ -402,8 +406,8 @@ $('mute').addEventListener('click',()=>{ soundOn=!soundOn; KK.setOn(soundOn); $(
 /* ---------- Mac og bredskjerm ---------- */
 const WIDEQ=matchMedia('(hover:hover) and (pointer:fine)');
 function fit(){ const wide=WIDEQ.matches&&innerWidth>=820&&innerWidth/innerHeight>=1.2; document.body.classList.toggle('wide',wide);
-  if(wide){ const a=$('arena'), w=a.clientWidth, h=a.clientHeight, sc=Math.min(h/BH,w/BW); cv.style.width=Math.floor(BW*sc)+'px'; cv.style.height=Math.floor(BH*sc)+'px'; } else cv.style.width=cv.style.height=''; }
-addEventListener('resize',fit); setKeys(); fit();
+  const a=$('arena'), w=a.clientWidth, h=a.clientHeight, sc=Math.min(h/BH,w/BW); cv.style.width=Math.floor(BW*sc)+'px'; cv.style.height=Math.floor(BH*sc)+'px'; }
+addEventListener('resize',fit); setKeys(); fit(); setRows();
 G={level:1}; genMaze(3);
 window.__game={get G(){return G},get P(){return P},get mons(){return mons},get mode(){return mode},inp,keys,killMon,killPlayer,can,connected,genMaze,setN(n,d){nPl=n;duel=!!d;},begin,get shots(){return shots},spawn};
 KK.intro(()=>{ KK.music.play(SONG); });

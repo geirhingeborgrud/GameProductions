@@ -8,7 +8,7 @@ Fem nettleserspill fra Kvernbitt Kraft. De fungerer på mobil (berøring) og på
 | Karate Kåre | `karate-kaare/` | piltaster, A S D Z X C |
 | BreakDance | `breakdance/` | 1–6 eller Q W E A S D |
 | HV-Gubbs | `hv-gubbs/` | piltaster/WASD, mellomrom skyter, G granat |
-| Trollgruva | `trollgruva/` | 1 spiller: piltaster/WASD og mellomrom · 2 spillere: WASD+F og piltaster+Enter |
+| Sølvgruva | `solvgruva/` | 1 spiller: piltaster/WASD og mellomrom · 2 spillere: WASD+F og piltaster+Enter |
 
 Hvert spill er én selvstendig `index.html` og kan startes direkte fra sin mappe.
 `index.html` i roten er felles startskjerm: Kvernbitt-introen, og spillenes logoer som startknapper (kilde: `src/start.html`).
