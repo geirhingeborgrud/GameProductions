@@ -529,12 +529,12 @@ function freeCell(minD){ for(let k=0;k<80;k++){ const cx=Math.random()*COLS|0, c
 function spawn(type){ const [cx,cy]=freeCell(type==='ugle'?3:4); const m={type,cx,cy,dir:Math.random()*4|0,moving:false,t:0,cool:rnd(1.5,3.5),born:.6,age:0}; mons.push(m); return m; }
 const alive=()=>P.filter(p=>!p.out&&!p.dead);
 function score(p,pts,x,y){ const v=pts*(G.dbl?2:1); p.score+=v; fx.push({t:'txt',x,y,a:0,s:'+'+v}); hud(); }
-function killMon(m,p){ m.gone=true; hitPic(m.type,PALS[m.type],TYPES[m.type].rad,TYPES[m.type].nm); fx.push({t:'boom',x:px(m),y:py(m),a:0,c:TYPES[m.type].rad}); sfx.pop(); if(p){ p.kills++; score(p,TYPES[m.type].pts,px(m),py(m)-10); }
+function killMon(m,p){ m.gone=true; hitPic(m.type,PALS[m.type],p?PALS['p'+p.i].a:TYPES[m.type].rad,TYPES[m.type].nm); fx.push({t:'boom',x:px(m),y:py(m),a:0,c:TYPES[m.type].rad}); sfx.pop(); if(p){ p.kills++; score(p,TYPES[m.type].pts,px(m),py(m)-10); }
   if(m.type==='ugle'&&G.phase==='gold'){ G.goldN++; sfx.owl(); }
   else if(m.type==='ugle'){ G.dblNext=true; sfx.owl(); const xl=p&&p.lives<5; if(xl) p.lives++; banner(xl?'Ekstra liv!':'Dobbel poengsum!',xl?'og dobbel poengsum i neste gang':'i neste gang',1.6); } if(m.type==='huldra') banner('FensFeltHuldra falt!','',1.6);
   if(m.type==='konge'){ banner('BergNissen falt!','',1.4); if(p) G.gold=true; } }
 function goldRoom(){ G.gold=false; genMaze(5); mons=[]; shots=[]; fx=[]; tunT=0; P.forEach(p=>{ if(!p.out) place(p); }); G.phase='gold'; G.pt=25; G.goldN=0; for(let i=0;i<6;i++) spawn('ugle').born=.3; sfx.owl(); banner('Gullkammeret','ta alle seks spurvene før tida går ut',1.8); }
-function killPlayer(p){ if(p.dead||p.inv>0||p.out) return false; p.dead=1.6; p.lives--; sfx.die(); hitPic('hero',PALS['p'+p.i],PALS['p'+p.i].a,names[p.i]); fx.push({t:'boom',x:px(p),y:py(p),a:0,c:'#fff'}); try{navigator.vibrate&&navigator.vibrate(120)}catch(e){} return true; }
+function killPlayer(p,by){ if(p.dead||p.inv>0||p.out) return false; p.dead=1.6; p.lives--; sfx.die(); hitPic('hero',PALS['p'+p.i],by?PALS['p'+by.i].a:'#ff5a4a',names[p.i]); fx.push({t:'boom',x:px(p),y:py(p),a:0,c:'#fff'}); try{navigator.vibrate&&navigator.vibrate(120)}catch(e){} return true; }
 function gameOver(){ mode='over'; const tot=P.reduce((a,p)=>a+p.score,0); $('ovTag').textContent='Gang '+G.level+' · '+GANGER[(G.level-1)%GANGER.length];
   $('ovStats').innerHTML=''; P.forEach(p=>{ const dt=document.createElement('dt'), dd=document.createElement('dd'); dt.textContent=names[p.i]; dd.textContent=p.score+' poeng'; $('ovStats').append(dt,dd); });
   $('over').classList.add('show'); }
@@ -592,7 +592,7 @@ function update(dt){
   // skudd
   for(const s of shots){ const ok=step(s,s.spd*dt,e=>e.dir,true); const x=px(s), y=py(s);
     if(s.own>=0){ for(const m of mons) if(!m.gone&&m.born<=0&&Math.hypot(px(m)-x,py(m)-y)<11){ if(m.hp>1){ m.hp--; m.flash=.5; sfx.pop(); fx.push({t:'boom',x:px(m),y:py(m),a:.3,c:TYPES[m.type].rad}); } else killMon(m,P[s.own]); s.gone=true; break; }
-      if(!s.gone&&duel) for(const p of P) if(p.i!==s.own&&!p.out&&!p.dead&&Math.hypot(px(p)-x,py(p)-y)<10){ if(killPlayer(p)) score(P[s.own],1000,x,y-10); s.gone=true; break; } }
+      if(!s.gone&&duel) for(const p of P) if(p.i!==s.own&&!p.out&&!p.dead&&Math.hypot(px(p)-x,py(p)-y)<10){ if(killPlayer(p,P[s.own])) score(P[s.own],1000,x,y-10); s.gone=true; break; } }
     else for(const p of P) if(!p.out&&!p.dead&&Math.hypot(px(p)-x,py(p)-y)<9){ killPlayer(p); s.gone=true; break; }
     if(!ok) s.gone=true; }
   shots=shots.filter(s=>!s.gone); mons=mons.filter(m=>!m.gone);
