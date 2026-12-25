@@ -125,7 +125,7 @@ body.wide #keys{display:flex;position:absolute;left:50%;bottom:12px;transform:tr
       <li><b>Styresirkelen</b> til venstre: ◀ ▶ svinger, ▲ gir fart og ▼ bremser.</li>
       <li><b>Kast-knappen</b> til høyre kaster mot nærmeste abonnent. Pila viser hvilken side.</li>
       <li>Sikt på <b>gule postkasser</b> (100 poeng) eller <b>oransje dører</b> (50 poeng).</li>
-      <li>Plukk <b>bonusstjerner</b>. Fra runde 2 skifter været, og elg, kamel, hest, rev, ugle, isbjørn, handlevogn og sinte abonnenter kan dukke opp. Pass på hunder som kommer bakfra.</li>
+      <li>Plukk <b>bonusstjerner</b>. Fra runde 2 skifter været, og elg, kamel, hest, rev, ugle, isbjørn, handlevogn og sinte abonnenter kan dukke opp. Pass på hunder som kommer bakfra – kast en avis eller en hundesnacks, så løper de etter den.</li>
     </ul>
     <div class="chars" id="chars" role="group" aria-label="Velg avisbud"><button type="button" data-c="0">Jente</button><button type="button" data-c="1">Gutt</button><button type="button" data-c="2">Alien</button></div>
     <div class="row"><button class="btn" id="start" type="button">Start ruta</button><button id="mute" type="button">Lyd på</button></div>
@@ -406,7 +406,7 @@ function applyChar(){ const al=CH===2; MT.skin.color.setHex(al?0x7fd65a:0xf0c39a
 
 /* ---------- spilltilstand ---------- */
 let mode='intro', Gm=null, best=0, soundOn=true, last=0, shake=0, tG=0, jx=0, jy=0;
-const U={tyre:0,brake:0,bag:0,helm:0,arm:0,bell:0,mirror:0,fox:0,refl:0,apache:0,gravel:0,recum:0,model:'std'};
+const U={tyre:0,brake:0,bag:0,helm:0,arm:0,bell:0,mirror:0,fox:0,refl:0,apache:0,gravel:0,recum:0,snack:0,model:'std'};
 try{best=+localStorage.getItem('avisruta-best')||0}catch(e){}
 function genRound(round,attract){
   scene.remove(world); world=new T.Group(); scene.add(world);
@@ -428,7 +428,7 @@ function genRound(round,attract){
   // målstrek
   for(let i=0;i<13;i++) for(let j=0;j<2;j++) M(G.box,(i+j)%2?MT.dark:MT.white,world,.4,.02,.4,-2.4+i*.4,.04,-(endS-4)-j*.4,false);
   const TR=THEMES[(round-1)%8]; const speed=Math.min(7.2+round*.65,13)-(round===2?.7:night?.5:0), gap=Math.max(10.5,19-round*1.2)*ease;
-  if(!attract){ let s=62, since=0;
+  if(!attract){ let s=62, since=0, dogs=0;
     while(s<endS-18){ const r=Math.random(); let o;
       if(since>88){ o={type:'bundle',x:rnd(-1.8,1.8),s,w:.9,h:.9}; since=0; }
       else if(round>=2&&r>.9){ const side=Math.random()<.5?-1:1; o={type:'moose',x:side*5.2,s,w:2.3,h:.9,dir:-side,vx:0,sp:1.9+round*.12}; }
@@ -438,14 +438,16 @@ function genRound(round,attract){
       else if(r<.24) o={type:'cone',x:rnd(-2,2),s,w:.5,h:.5};
       else if(r<.44) o=night?null:{type:'hole',x:rnd(-1.8,1.8),s,w:1.1,h:.9};
       else if(r<.62) o={type:'parked',x:Math.random()<.75?1.65:-1.65,s,w:1.7,h:4,col:pick(CARS)};
+      else if(round>=2&&dogs<2&&r>.75&&r<.82){ dogs++; const side=Math.random()<.5?-1:1; o={type:'dog',x:side*3.3,s,w:.9,h:.5,dir:-side,vx:0,sp:3.2+Math.min(round,6)*.3}; }
       else if(r<.82){ const v=4+round*.5; o={type:'car',x:-1.4,s:s*(1+v/speed),w:1.7,h:4,vs:-v,col:pick(CARS)}; }
-      else { const side=Math.random()<.5?-1:1; o={type:'dog',x:side*3.3,s,w:.9,h:.5,dir:-side,vx:0,sp:3.2+round*.3}; }
+      else if(dogs>=2) o={type:'cone',x:rnd(-2,2),s,w:.5,h:.5};
+      else { dogs++; const side=Math.random()<.5?-1:1; o={type:'dog',x:side*3.3,s,w:.9,h:.5,dir:-side,vx:0,sp:3.2+round*.3}; }
       if(o){ obsMesh(o); obs.push(o); } const d=gap*rnd(.7,1.35); s+=d; since+=d; } }
   if(!attract) for(let s=74+rnd(0,20);s<endS-16;s+=rnd(34,56)){ const o={type:'bonus',x:rnd(-2,2),s,w:.9,h:.9}; obsMesh(o); obs.push(o); }
   return {houses,obs,endS,speed,subs:houses.filter(h=>h.sub).length};
 }
 const cap=()=>14+U.bag*2, maxLives=()=>3+U.helm;
-function newGame(){ Object.assign(U,{tyre:0,brake:0,bag:0,helm:0,arm:0,bell:0,mirror:0,fox:0,refl:0,apache:0,gravel:0,recum:0,model:'std'}); Gm={round:1,score:0,lives:3,totalDel:0,kr:0,perfects:0,sweets:0}; startRound(); }
+function newGame(){ Object.assign(U,{tyre:0,brake:0,bag:0,helm:0,arm:0,bell:0,mirror:0,fox:0,refl:0,apache:0,gravel:0,recum:0,snack:0,model:'std'}); Gm={round:1,score:0,lives:3,totalDel:0,kr:0,perfects:0,sweets:0}; startRound(); }
 function startRound(){
   Object.assign(Gm,genRound(Gm.round),{dist:0,bx:.9,lean:0,papers:cap(),inv:0,fly:[],del:0,perf:0,bonus:0,streak:0,kx:0,ky:0,v:0,krRound:0});
   Gm.vx=0; applyBike(); applyTheme(Gm.round); hud();
@@ -457,6 +459,11 @@ function aimSide(){ const g=Gm; let b=0,bd=1e9; for(const h of g.houses){ if(!h.
 const papers=[]; function paperMesh(){ let p=papers.find(p=>!p.visible); if(!p){ p=M(G.box,MT.paper,scene,.34,.07,.22,0,0,0); M(G.box,MT.band,p,.25,1.1,1.02,0,0,0,false); papers.push(p); } p.visible=true; return p; }
 function toss(){
   if(mode!=='play') return; const g=Gm;
+  // en hund som angriper: kast til den (hundesnacks om du har, ellers en avis), så løper den etter
+  const dog=g.obs.find(o=>o.type==='dog'&&o.vx&&!o.safe&&!o.gone&&Math.abs(o.s-g.dist)<9);
+  if(dog&&(U.snack>0||g.papers>0)){ const sn=U.snack>0; if(sn) U.snack--; else g.papers--; sfx.toss(); hud(); throwT=.3; throwSide=dog.x<g.bx?-1:1;
+    const tx=-dog.dir*4.3, it=sn?M(G.box,MT.dogD,world,.22,.1,.12,tx,.08,-(dog.s+1),false):paperMesh(); if(!sn){ it.position.set(tx,.08,-(dog.s+1)); it.visible=true; it.userData.keep=g.dist+16; }
+    dog.safe=1; dog.vx=-dog.dir*5; dog.vs=g.v*.35; dog.m.rotation.y=dog.dir>0?Math.PI/2:-Math.PI/2; pop(dog.x,2,dog.s,sn?'Godbit!':'Hunden løper etter avisa!','#ffd23f'); KK.tone(520,.12,'tri',.06,780); return; }
   if(g.papers<=0){ sfx.empty(); pop(g.bx,1.8,g.dist,'Tomt!','#ffd23f'); return; }
   const side=aimSide(); g.papers--; sfx.toss(); hud(); throwT=.3; throwSide=side;
   g.fly.push({x:g.bx+side*.4,y:1.35,s:g.dist+.2,side,vy:3.3,vx:side*(10.5+U.arm*1.4),vs:g.v*.85,stage:0,m:paperMesh(),rot:0});
@@ -509,7 +516,7 @@ function update(dt){
       if(o.type==='bundle'){ o.gone=true; o.m.visible=false; g.papers=Math.min(cap()+4,g.papers+6); sfx.pick(); pop(o.x,1.6,o.s,'+6 aviser','#ffd23f'); hud(); }
       else if(o.type==='bonus'){ o.gone=true; o.m.visible=false; const pts=U.refl?400:200; g.score+=pts; g.kr+=10; g.krRound+=10; g.bonus++; sfx.bonus(); buzz(15); pop(o.x,1.8,o.s,'Bonus +'+pts,'#ffd23f'); hud(); }
       else if(o.type==='hole'&&U.gravel||U.recum&&(o.type==='kite'||o.kind==='owl')){ }
-      else if(g.inv<=0&&!o.knock){ crash(o); if(mode!=='play') return; } }
+      else if(g.inv<=0&&!o.knock&&!o.safe){ crash(o); if(mode!=='play') return; } }
   }
   if(g.dist>g.endS) finishRound();
 }
@@ -782,14 +789,15 @@ function updTrain(dt){
 const SHOP=[['tyre','Dekk','Raskere styring fra side til side',3,[150,300,500]],['brake','Bremser','Du kan sakke farten mer med ▼',3,[150,300,500]],['bag','Avisveske','To ekstra aviser per nivå',3,[150,300,500]],['helm','Hjelm','Ett ekstra liv per nivå',2,[150,300]],
   ['bell','Ringeklokke','Hundene blir stående på fortauet',1,[100]],['mirror','Speil','50 % mer tips for hver levering',1,[150]],['fox','Revehale','20 stilpoeng ekstra per levering',1,[200]],['refl','Eikereflekser','Bonusstjernene gir dobbelt',1,[250]],
   ['apache','Apache-sykkel','Høyt styre og langt sete. Alle leveringer gir 50 % mer poeng',1,[600]],
-  ['gravel','Gravel Bike','Brede dekk: du ruller rett over veihull',1,[400]],['recum','Liggesykkel','Så lav at drager og ugler flyr over deg',1,[500]]];
+  ['gravel','Gravel Bike','Brede dekk: du ruller rett over veihull',1,[400]],['recum','Liggesykkel','Så lav at drager og ugler flyr over deg',1,[500]],
+  ['snack','Hundesnacks','Pose med tre godbiter. Kastes til hunden i stedet for en avis',1e9,[60]]];
 const hasAll=()=>U.bell&&U.mirror&&U.fox&&U.refl;
 function openShop(){ mode='shop'; const g=Gm; $('shopKr').textContent=g.kr+' kr i tips'; $('bikeName').textContent=bikeName();
   const box=$('items'); box.innerHTML='';
-  for(const [k,name,desc,max,pr] of SHOP){ const price=l=>pr[l], locked=k==='apache'&&!hasAll(); const d=document.createElement('div'); d.className='item'; const lv=U[k];
-    d.innerHTML=`<b>${name}</b><span>${locked?'Krever ringeklokke, speil, revehale og eikereflekser':desc}</span><div class="lv">${'<i class="on"></i>'.repeat(lv)}${'<i></i>'.repeat(max-lv)}</div>`;
+  for(const [k,name,desc,max,pr] of SHOP){ const price=l=>pr[Math.min(l,pr.length-1)], sn=k==='snack', locked=k==='apache'&&!hasAll(); const d=document.createElement('div'); d.className='item'; const lv=U[k];
+    d.innerHTML=`<b>${name}</b><span>${locked?'Krever ringeklokke, speil, revehale og eikereflekser':desc}</span><div class="lv">${sn?'Du har '+lv:'<i class="on"></i>'.repeat(lv)+'<i></i>'.repeat(max-lv)}</div>`;
     const b=document.createElement('button'); b.type='button'; if(lv>=max){ b.textContent=max===1?'Kjøpt':'Maks'; b.disabled=true; } else { b.textContent=locked?'Låst':price(lv)+' kr'; b.disabled=locked||g.kr<price(lv);
-      b.addEventListener('click',()=>{ if(g.kr<price(lv)) return; g.kr-=price(lv); U[k]++; if(k==='apache'||k==='gravel'||k==='recum') U.model=k; if(k==='helm') g.lives=Math.min(maxLives(),g.lives+1); (k==='bell'?sfx.bell:sfx.pick)(); applyBike(); hud(); openShop(); }); }
+      b.addEventListener('click',()=>{ if(g.kr<price(lv)) return; g.kr-=price(lv); U[k]+=sn?3:1; if(k==='apache'||k==='gravel'||k==='recum') U.model=k; if(k==='helm') g.lives=Math.min(maxLives(),g.lives+1); (k==='bell'?sfx.bell:sfx.pick)(); applyBike(); hud(); openShop(); }); }
     d.appendChild(b); box.appendChild(d); }
   $('armNote').textContent='Kastarm: nivå '+U.arm+' av 5. Den trenes i kasttreningen mellom rundene.'; show('shop'); }
 
