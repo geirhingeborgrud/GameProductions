@@ -75,7 +75,9 @@ button:focus-visible{outline:3px solid var(--post);outline-offset:2px}
 .chars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .chars button{border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:8px;font:800 15px var(--font-body,system-ui);padding:9px 4px;cursor:pointer}
 .chars button.sel{background:var(--ink);color:var(--paper)}
-#place{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);min-width:240px;max-width:86%;padding:16px 26px 18px;text-align:center;background:rgba(246,239,220,.96);border:3px solid #1b2230;border-radius:14px;box-shadow:0 6px 0 rgba(27,34,48,.4);color:#1b2230;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;z-index:4}
+#place{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);min-width:240px;max-width:86%;padding:16px 26px 18px;text-align:center;background:rgba(246,239,220,.96);border:3px solid #1b2230;border-radius:14px;box-shadow:0 6px 0 rgba(27,34,48,.4);color:#1b2230;pointer-events:none;opacity:0;transition:opacity .3s,transform .6s cubic-bezier(.3,.7,.3,1),left .6s cubic-bezier(.3,.7,.3,1),top .6s cubic-bezier(.3,.7,.3,1);z-index:4}
+#place.dock{opacity:1;left:calc(100% - 84px);top:75px;transform:translate(-50%,-50%) scale(.37)}
+@media (orientation:landscape) and (max-height:520px){#place.dock{left:calc(100% - 66px);top:52px;transform:translate(-50%,-50%) scale(.28)}}
 #place.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #place small{display:block;font:800 12px var(--font-body,system-ui);letter-spacing:.16em;text-transform:uppercase;color:#a8322b}
 #place b{display:block;font:400 40px/1.05 var(--font-display,system-ui);margin:4px 0 2px}
@@ -717,7 +719,7 @@ function applyTheme(round,quiet){ TH=THEMES[(round-1)%THEMES.length]; scene.back
   grassMat.map=TH.snow?null:grassMap; grassMat.color.setHex(TH.grass); grassMat.needsUpdate=true; MT.leaf.color.setHex(TH.leaf); MT.leaf2.color.setHex(TH.leaf2); MT.spruce.color.setHex(TH.spruce); MT.hedge.color.setHex(TH.snow?0xdfe8ee:0x35633b);
   ROOFS.forEach((m,i)=>m.color.setHex(TH.snow?0xf2f6fa:ROOF0[i]));
   pts.visible=!!TH.fx; if(TH.fx){ const P={rain:[0xcfe0f0,.1,.7],snow:[0xffffff,.24,.95],leaves:[0xe0902a,.26,.95],wind:[0xb8a860,.22,.9]}[TH.fx]; pMat.color.setHex(P[0]); pMat.size=P[1]; pMat.opacity=P[2]; }
-  if(!quiet){ const w=$('place'); $('placeR').textContent='Runde '+round; $('placeN').textContent=TH.p||TH.n; $('placeT').textContent=TH.p?TH.n:''; w.classList.add('show'); clearTimeout(w._t); w._t=setTimeout(()=>w.classList.remove('show'),2000); } }
+  if(!quiet){ const w=$('place'); $('placeR').textContent='Runde '+round; $('placeN').textContent=TH.p||TH.n; $('placeN').style.fontSize=(TH.p||TH.n).length>9?'31px':''; $('placeT').textContent=TH.p?TH.n:''; w.classList.remove('dock'); w.classList.add('show'); clearTimeout(w._t); w._t=setTimeout(()=>{ w.classList.remove('show'); w.classList.add('dock'); },2000); } else { const w=$('place'); clearTimeout(w._t); w.classList.remove('show','dock'); } }
 function updFx(dt,v){ if(!TH.fx) return; const f=TH.fx, vy=f==='rain'?-24:f==='snow'?-2.6:-1.6, vx=f==='leaves'?5:f==='wind'?17+Math.sin(tG*.9)*8:f==='snow'?1.2:-1.5;
   for(let i=0;i<PN;i++){ const k=i*3; pPos[k]+=(vx+(f==='snow'||f==='leaves'?Math.sin(tG*2+i)*1.5:0))*dt; pPos[k+1]+=(vy+(f==='wind'?Math.sin(tG*3+i)*2:0))*dt; pPos[k+2]+=v*dt;
     if(pPos[k+1]<0) pPos[k+1]+=13; if(pPos[k+1]>13) pPos[k+1]-=13; if(pPos[k]>16) pPos[k]-=32; if(pPos[k]<-16) pPos[k]+=32; if(pPos[k+2]>8) pPos[k+2]-=52; }
