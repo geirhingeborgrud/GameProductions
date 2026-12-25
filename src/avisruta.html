@@ -261,15 +261,36 @@ const GL=LOT*23, ground=new T.Group(); scene.add(ground); let grassMat=null, gra
 
 /* ---------- husbygging ---------- */
 let world=new T.Group(); scene.add(world);
+const SHIPS=['Sandy Hook','M/S Listein']; const shipTex={};
+function shipName(n){ return shipTex[n]||(shipTex[n]=new T.MeshBasicMaterial({map:tex(256,48,(c,w,h)=>{ c.fillStyle='#f4f1e6'; c.fillRect(0,0,w,h); c.fillStyle='#16233a'; c.font='bold 30px Arial, sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(n,w/2,h/2+2); },1,1)})); }
+function altHome(g,h){
+  if(h.alt===1){ // telt med snøskuter utenfor
+    const tent=L(0xe8742a), tentD=L(0xb8541a), red=L(0xc8281e), blk=L(0x16181d);
+    M(G.roof,tent,g,5,2.6,5.4,0,1.3,0); M(G.box,tentD,g,.06,1.7,1.1,-2.3,.85,0,false); M(G.box,L(0x2a2a30),g,.05,1.4,.7,-2.34,.7,0,false);
+    for(const z of [-2.9,2.9]) for(const x of [-2.2,2.2]){ M(G.box,blk,g,.06,.3,.06,x,.15,z); }
+    M(G.cyl,MT.steel,g,.04,1.6,.04,1.2,2.9,0); M(G.box,L(0xd52b1e),g,.04,.3,.5,1.2,3.5,.27,false);
+    const sk=new T.Group(); sk.position.set(-4.3,0,2.4); sk.rotation.y=.35; M(G.box,red,sk,.7,.4,1.9,0,.55,0); M(G.box,blk,sk,.6,.16,.9,0,.82,.35); M(G.box,L(0x9fd0ee),sk,.6,.4,.06,0,.95,-.5).rotation.x=-.4; M(G.box,blk,sk,.9,.05,.05,0,.98,-.35);
+    M(G.box,blk,sk,.5,.26,1.3,0,.2,.35); for(const x of [-.4,.4]){ M(G.box,L(0xd8dce2),sk,.12,.05,1.1,x,.05,-.75); M(G.box,MT.steel,sk,.04,.3,.04,x,.25,-.6); } M(G.box,L(0xffe9a0),sk,.3,.14,.05,0,.6,-.96,false); g.add(sk);
+    M(G.box,L(0x7a5a3a),g,.9,.5,.6,-3.6,.25,-2.2); M(G.box,L(0x5a4028),g,.5,.4,.5,-3.3,.7,-2.2); }
+  else { // skip i opplag, på bukker
+    const hull=L(h.ship?0x1e4a3a:0x1c2f52), bot=L(0x8a2a22), wh=L(0xf0f0ea), blk=L(0x16181d);
+    for(const z of [-3.2,0,3.2]) M(G.box,L(0x5a4028),g,3.6,.5,.5,.4,.25,z);
+    M(G.box,bot,g,3,.9,9.6,.4,.95,0); M(G.box,hull,g,3.2,1.3,10,.4,2.05,0); M(G.roof,hull,g,3.2,1.3,2.2,.4,2.05,-6.05).rotation.x=-Math.PI/2; M(G.box,wh,g,3.3,.12,10.1,.4,2.76,0);
+    M(G.box,wh,g,2.4,1.5,3.4,.4,3.5,1.8); M(G.box,L(0x8fc0e0),g,2.44,.5,2.8,.4,3.8,1.8); M(G.box,wh,g,2,.9,2,.4,4.6,2.2); M(G.cyl,L(0xd8662a),g,.4,1.3,.4,.4,5.3,3.0); M(G.cyl,blk,g,.42,.3,.42,.4,5.9,3.0);
+    M(G.cyl,MT.steel,g,.06,3.6,.06,.4,4.6,-2.4); M(G.box,MT.steel,g,.05,.05,2.2,.4,5.6,-1.6).rotation.x=.5; M(G.box,L(0x7a5a3a),g,1.6,.8,1.6,.4,3.1,-3.6);
+    M(G.box,shipName(SHIPS[h.ship]),g,.04,.95,5,-1.22,2.1,-1.2,false); for(const z of [4.4,3.6,2.8]) M(G.cyl,blk,g,.16,.06,.16,-1.2,2.1,z,false).rotation.z=Math.PI/2;
+    M(G.box,L(0x9a9a9a),g,.5,.06,2.2,-2.2,.9,3.2).rotation.z=.75; }
+  M(G.box,MT.path,g,2.4,.05,1.1,-4.2,.03,0,false); }
 function house(h){
   const g=new T.Group(); g.position.set(h.side*HX,0,-h.s); if(h.side<0) g.rotation.y=Math.PI; world.add(g);
+  if(h.alt) altHome(g,h); else {
   M(G.box,MT.found,g,6.15,.3,7.15,0,.15,0); M(G.box,WALLS[h.ci],g,6,3,7,0,1.8,0);
   M(G.roof,ROOFS[h.ci%3],g,7,2.2,7.7,0,3.28,0); M(G.box,MT.brick,g,.6,1.3,.6,.9,4.7,-1.6);
   M(G.box,MT.white,g,.08,2.3,1.3,-3.02,1.42,0,false); M(G.box,h.sub?MT.doorSub:MT.doorNon,g,.14,2.1,1.05,-3.05,1.35,0,false);
   M(G.sph,MT.steel,g,.05,.05,.05,-3.14,1.3,.35,false); M(G.box,MT.stone,g,.9,.26,1.7,-3.45,.13,0);
   for(const z of [-2.2,2.2]){ M(G.box,MT.white,g,.08,1.35,1.5,-3.02,1.95,z,false); M(G.box,h.sub?MT.glass:MT.glassD,g,.1,1.1,1.25,-3.04,1.95,z,false); M(G.box,MT.white,g,.12,1.1,.06,-3.05,1.95,z,false); }
-  M(G.box,MT.path,g,2.4,.05,1.1,-4.2,.03,0,false);
-  if(h.sub){ M(G.box,MT.mat,g,.6,.04,.95,-3.45,.28,0,false); M(G.box,MT.lamp,g,.12,.2,.12,-3.1,2.5,.85,false);
+  M(G.box,MT.path,g,2.4,.05,1.1,-4.2,.03,0,false); }
+  if(h.sub){ M(G.box,MT.mat,g,.6,.04,.95,-3.45,.28,0,false); if(!h.alt) M(G.box,MT.lamp,g,.12,.2,.12,-3.1,2.5,.85,false);
     h.dm=M(G.oct,MT.markD,g,1,1.5,1,-3.5,3.3,0,false);
     const mb=new T.Group(); mb.position.set(h.side*MBX,0,-(h.s-3)); world.add(mb);
     M(G.cyl,MT.post,mb,.05,1,.05,0,.5,0); h.box=M(G.box,MT.mbox,mb,.34,.28,.52,0,1.12,0); M(G.box,MT.dark,mb,.36,.04,.3,0,1.14,.12,false);
@@ -436,6 +457,7 @@ function genRound(round,attract){
     else for(let k=0;k<3;k++) tree(side*rnd(5.5,12),s+rnd(-5,5),rnd(.8,1.3));
     tree(side*rnd(13.5,20),s+rnd(-5,5),rnd(.9,1.6)); if(Math.random()<.5) tree(side*rnd(22,34),s+rnd(-6,6),rnd(1,1.8));
   }
+  if(THEMES[(round-1)%THEMES.length].p==='Svalbard') houses.forEach((h,i)=>{ if(i%4===3){ h.alt=1+((i>>2)%2); h.ship=(i>>3)%2; h.sub=true; h.missed=false; } });   // hvert fjerde hus: telt eller skip i opplag
   if(!houses.some(h=>h.sub)) houses[0].sub=true;
   houses.forEach(house);
   const endS=46+n*LOT+12;
