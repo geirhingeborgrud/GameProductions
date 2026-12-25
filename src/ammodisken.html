@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Ammodisken</title>
+<meta name="claude:search" content="Ammodisken er et spill for mobil og PC der ekspeditøren i skytterlagets kiosk sender ammoesker bortover fire disker til skytterne og fanger de tomme eskene som kommer tilbake. Elleve brett med økende fart.">
+<style>
+*{box-sizing:border-box} html,body{margin:0;height:100%;background:#120c08;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#arena{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+canvas{display:block;max-width:100%;max-height:100%;aspect-ratio:960/600;background:#1d140e;touch-action:none}
+#pad{flex:none;display:none;width:100%;max-width:560px;gap:12px;padding:10px 14px 14px;justify-content:space-between;align-items:center}
+body.touch.play #pad{display:flex}
+#pad .col{display:flex;flex-direction:column;gap:10px}
+#pad button{font:inherit;font-weight:800;color:#fff;border:2px solid #f4e7cf;border-radius:14px;background:linear-gradient(#7a5a3c,#3f2e20);box-shadow:0 4px 0 #0b0705;touch-action:none}
+#pad button:active{transform:translateY(2px);box-shadow:0 2px 0 #0b0705}
+#pad .dir{width:96px;height:62px;font-size:26px}
+#send{width:150px;height:134px;font-size:20px;background:linear-gradient(#ff8a3c,#d94e0a)!important}
+#menu{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,6,4,.88);padding:18px;z-index:20}
+#menu.show{display:flex}
+.card{width:min(440px,100%);background:#2a1d14;border:2px solid #f59e0b;border-radius:18px;padding:22px;text-align:center}
+.card h1{margin:0 0 4px;font-size:34px;letter-spacing:.04em;color:#f59e0b;text-wrap:balance}
+.card p{margin:8px 0;color:#e8dccb;font-size:15px;line-height:1.45}
+.card .keys{font-size:13px;color:#c9b89f}
+#start{margin-top:14px;font:inherit;font-size:19px;font-weight:800;color:#fff;border:2px solid #fff;border-radius:14px;padding:13px 30px;background:linear-gradient(#ff8a3c,#d94e0a);box-shadow:0 4px 0 #0b0705;cursor:pointer}
+#start:focus-visible,#pad button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#home{display:inline-block;margin-top:14px;color:#f4e7cf;font-size:14px}
+#rot{display:none;font-size:13px;color:#c9b89f;padding:4px 10px 0;text-align:center}
+@media (orientation:portrait){body.touch.play #rot{display:block}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="arena"><canvas id="cv" width="960" height="600" aria-label="Ammodisken"></canvas></div>
+  <div id="rot">Tips: snu telefonen for større bilde. Du kan også trykke rett på en disk.</div>
+  <div id="pad">
+    <div class="col"><button class="dir" id="up" type="button" aria-label="Opp">▲</button><button class="dir" id="down" type="button" aria-label="Ned">▼</button></div>
+    <button id="send" type="button">SEND ESKE</button>
+  </div>
+</div>
+<div id="menu"><div class="card">
+  <h1>AMMODISKEN</h1>
+  <p>Send ammoesker bortover disken til skytterne, og stå klar på riktig disk når de tomme eskene kommer tilbake.</p>
+  <p>Bare kunder med <b>VPNKRT</b> (våpenkort) skal ha ammo.</p>
+  <div id="nameSlot"></div>
+  <p class="keys">PC: piltaster opp/ned og mellomrom · Mobil: trykk på en disk, eller bruk knappene</p>
+  <button id="start" type="button">Start</button><br>
+  <a id="home" href="../index.html">Tilbake til SpillSenteret</a>
+</div></div>
+<script>
+/*KK*/
+</script>
+<script>
+"use strict";
+const W = 960, H = 600, GOLD = '#f59e0b', INK = '#0b1418';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+// Eskene er tegnet, med oppdiktede navn.
+const SPONSORS = [];
+const AMMO = Object.fromEntries([
+  ['polar', 'KVERN', 'Polar', '#0f3d6b', '#e5e7eb'],
+  ['standard', 'KVERN', 'Standard', '#b8860b', '#111'],
+  ['rifle', 'KVERN', 'Rifle', '#8f1d1d', '#111'],
+  ['skiskyting', 'KVERN', 'Skiskyting', '#1d4f91', '#f59e0b'],
+  ['pistol', 'KVERN', 'Pistol', '#1f6b3a', '#111'],
+  ['spesial', 'BITT', 'Spesial', '#111', '#c8102e'],
+  ['briller', 'Kiosken', 'Skytterbriller', '', ''],
+].map(([key, brand, product, c1, c2]) => [key, { brand, product, color: '', c1, c2, img: { complete: false, src: '' }, glasses: key === 'briller' }]));
+function saveBest() { return false; }
+function hudBox(ctx, x, y, label, value, align = 'left') {
+  ctx.save(); ctx.textAlign = align;
+  ctx.fillStyle = 'rgba(6,13,17,.72)'; const w = 170, bx = align === 'left' ? x : x - w;
+  roundRect(ctx, bx, y, w, 58, 10); ctx.fill();
+  ctx.fillStyle = '#8fb3bf'; ctx.font = '700 12px Inter, system-ui, sans-serif'; ctx.fillText(label.toUpperCase(), align === 'left' ? bx + 14 : x - 14, y + 20);
+  ctx.fillStyle = '#fff'; ctx.font = '700 24px ui-monospace, Menlo, monospace'; ctx.fillText(value, align === 'left' ? bx + 14 : x - 14, y + 47);
+  ctx.restore();
+}
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function banner(ctx, text, sub, color = GOLD) {
+  ctx.save(); ctx.fillStyle = 'rgba(6,13,17,.78)'; ctx.fillRect(0, H / 2 - 70, W, 140);
+  ctx.textAlign = 'center'; ctx.fillStyle = color; ctx.font = '800 54px Fraunces, Georgia, serif'; ctx.fillText(text, W / 2, H / 2 + 8);
+  if (sub) { ctx.fillStyle = '#d6e4e8'; ctx.font = '500 20px Inter, system-ui, sans-serif'; ctx.fillText(sub, W / 2, H / 2 + 46); }
+  ctx.restore();
+}
+
+const LEVELS = [
+  { speed: 10, persons: [5, 8], maxBoxes: 2, ammo: 'skiskyting', together: 2, gap: 2.6 },
+  { speed: 15, persons: [8, 11], maxBoxes: 3, ammo: 'rifle', together: 3, gap: 2.3 },
+  { speed: 21, persons: [11, 15], maxBoxes: 3, ammo: 'standard', together: 3, gap: 2.1 },
+  { speed: 30, persons: [15, 20], maxBoxes: 4, ammo: 'polar', together: 4, gap: 1.9 },
+  { speed: 35, persons: [18, 22], maxBoxes: 4, ammo: 'polar', together: 4, gap: 1.8 },
+  { speed: 40, persons: [20, 25], maxBoxes: 4, ammo: 'spesial', together: 4, gap: 1.7 },
+  // Brett 7: skytterbriller i stedet for ammoesker. Alle skal ha briller, også de uten våpenkort.
+  { speed: 50, persons: [25, 30], maxBoxes: 5, ammo: 'briller', together: 5, gap: 1.5 },
+  { speed: 61, persons: [30, 35], maxBoxes: 5, ammo: 'rifle', together: 5, gap: 1.35 },
+  { speed: 73, persons: [35, 40], maxBoxes: 5, ammo: 'standard', together: 6, gap: 1.2 },
+  { speed: 86, persons: [40, 45], maxBoxes: 6, ammo: 'polar', together: 7, gap: 1.05 },
+  { speed: 100, persons: [45, 50], maxBoxes: 6, ammo: 'spesial', together: 8, gap: 0.9 },
+];
+const LEVEL_PLAN = LEVELS;
+/** Brett som er mesterskap: stor, blinkende tittel når brettet starter, og blinkende merke oppe til høyre. */
+const CHAMPIONSHIPS = { 3: 'SAMLAGSMESTERSKAP', 6: 'LDKS', 11: 'LANDSSKYTTERSTEVNET' };
+/** Stor tekst som blinker (av og på to ganger i sekundet). */
+function blinkBanner(ctx, text, sub, now, pre = '') {
+  const on = Math.floor(now / 250) % 2 === 0;
+  ctx.save(); ctx.fillStyle = 'rgba(6,13,17,.82)'; ctx.fillRect(0, H / 2 - 100, W, 180);
+  ctx.textAlign = 'center';
+  if (pre) { ctx.fillStyle = '#fff7e0'; ctx.font = '800 26px Inter, system-ui, sans-serif'; ctx.fillText(pre, W / 2, H / 2 - 48); }
+  ctx.font = `900 ${text.length > 14 ? 50 : 64}px Inter, system-ui, sans-serif`;
+  ctx.fillStyle = on ? GOLD : '#fff7e0'; ctx.shadowColor = on ? GOLD : 'transparent'; ctx.shadowBlur = on ? 24 : 0;
+  ctx.fillText(text, W / 2, H / 2 + 14);
+  ctx.shadowBlur = 0;
+  if (sub) { ctx.fillStyle = '#d6e4e8'; ctx.font = '500 20px Inter, system-ui, sans-serif'; ctx.fillText(sub, W / 2, H / 2 + 56); }
+  ctx.restore();
+}
+const levelAmmo = (n) => AMMO[LEVEL_PLAN[n - 1]?.ammo] ?? null;
+const levelSponsor = (n) => { const plan = LEVEL_PLAN[n - 1]; const name = plan?.sponsor ?? levelAmmo(n)?.brand; return SPONSORS.find((sp) => sp.name === name) ?? null; };
+const ammoName = (am) => am?.glasses ? am.product : am ? `${am.brand} ${am.product}${am.color ? ` (${am.color})` : ''}` : 'ammo';
+
+// ---------- lyd i Ammodisken (WebAudio, følger lyd av/på i topplinja) ----------
+let actx = null;
+const soundOk = () => { try { return localStorage.getItem('dfs.sound') !== 'off'; } catch { return true; } };
+function audio() {
+  if (!soundOk() || !window.AudioContext) return null;
+  try { actx ??= new AudioContext(); if (actx.state === 'suspended') actx.resume(); } catch { return null; }
+  return actx;
+}
+function noise(a, secs) {
+  const buf = a.createBuffer(1, Math.floor(a.sampleRate * secs), a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource(); src.buffer = buf; return src;
+}
+/** Nedtrekk i do: brus som synker i tone, og en boblende virvel til slutt. */
+function soundFlush() {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, n = noise(a, 2.2), bp = a.createBiquadFilter(), g = a.createGain();
+  bp.type = 'bandpass'; bp.Q.value = 1.4; bp.frequency.setValueAtTime(1600, t); bp.frequency.exponentialRampToValueAtTime(260, t + 2);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.18); g.gain.setValueAtTime(0.5, t + 1.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.1);
+  n.connect(bp).connect(g).connect(a.destination); n.start(t); n.stop(t + 2.2);
+  const o = a.createOscillator(), og = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(220, t + 0.9); o.frequency.exponentialRampToValueAtTime(70, t + 2.1);
+  lfo.frequency.setValueAtTime(7, t + 0.9); lfo.frequency.linearRampToValueAtTime(14, t + 2.1); lg.gain.value = 40; lfo.connect(lg).connect(o.frequency);
+  og.gain.setValueAtTime(0.0001, t + 0.9); og.gain.exponentialRampToValueAtTime(0.18, t + 1.1); og.gain.exponentialRampToValueAtTime(0.0001, t + 2.1);
+  o.connect(og).connect(a.destination); o.start(t + 0.9); lfo.start(t + 0.9); o.stop(t + 2.2); lfo.stop(t + 2.2);
+}
+/** Krasj: kort smell med knas. */
+function soundCrash() {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, n = noise(a, 0.6), hp = a.createBiquadFilter(), g = a.createGain();
+  hp.type = 'highpass'; hp.frequency.value = 900;
+  g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+  n.connect(hp).connect(g).connect(a.destination); n.start(t);
+  soundThump(0.5);
+}
+/** Dunk i veggen. */
+function soundThump(vol = 0.8) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+  o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.3);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.4);
+}
+/**
+ * Politisirene (ca. 2 s), slik moderne utrykningskjøretøy låter: et «wail» som stiger og synker, så et raskt «yelp».
+ * Tonen er en blanding av sagtann og firkant, forvrengt og filtrert som gjennom en hornhøyttaler, med litt ekko fra gata.
+ */
+function soundSiren() {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, END = 2.05;
+  const o1 = a.createOscillator(), o2 = a.createOscillator();
+  o1.type = 'sawtooth'; o2.type = 'square';
+  const f = (osc) => {
+    const fr = osc.frequency;
+    // wail: stiger og synker
+    fr.setValueAtTime(620, t); fr.linearRampToValueAtTime(1380, t + 0.55); fr.linearRampToValueAtTime(760, t + 0.95);
+    // yelp: raske sveip opp og ned
+    let k = t + 0.95;
+    while (k < t + END - 0.1) { fr.linearRampToValueAtTime(1450, k + 0.11); fr.linearRampToValueAtTime(760, k + 0.22); k += 0.22; }
+  };
+  f(o1); f(o2); o2.detune.value = 6;
+  const mix2 = a.createGain(); mix2.gain.value = 0.45;
+  const shaper = a.createWaveShaper(), curve = new Float32Array(1024);
+  for (let i = 0; i < curve.length; i++) { const x = (i / (curve.length - 1)) * 2 - 1; curve[i] = Math.tanh(2.2 * x); }
+  shaper.curve = curve;
+  const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 450;
+  const horn = a.createBiquadFilter(); horn.type = 'peaking'; horn.frequency.value = 1250; horn.Q.value = 0.9; horn.gain.value = 7;
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800;
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.11, t + 0.08); g.gain.setValueAtTime(0.11, t + END - 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + END);
+  // litt ekko fra husveggene
+  const echo = a.createDelay(0.2), eg = a.createGain(); echo.delayTime.value = 0.07; eg.gain.value = 0.25;
+  o1.connect(shaper); o2.connect(mix2).connect(shaper);
+  shaper.connect(hp).connect(horn).connect(lp).connect(g);
+  g.connect(a.destination); g.connect(echo).connect(eg).connect(a.destination);
+  o1.start(t); o2.start(t); o1.stop(t + END + 0.05); o2.stop(t + END + 0.05);
+}
+/** Ammoesken sendes bortover disken: «phssjuuuu» – et pust (ph), sus (ssj) og en tone som glir nedover (uuuu). */
+function soundWhoosh() {
+  const a = audio(); if (!a) return;
+  // Tidene er skalert med K, så hele lyden kan gjøres kortere/lengre uten å endre forholdet mellom «ph», «ssj» og «uuuu».
+  const K = 0.7, t = a.currentTime, at = (sec) => t + sec * K;
+  // «ph»: kort, mørkt pust
+  const p = noise(a, 0.12 * K), plp = a.createBiquadFilter(), pg = a.createGain();
+  plp.type = 'lowpass'; plp.frequency.value = 700;
+  pg.gain.setValueAtTime(0.0001, t); pg.gain.exponentialRampToValueAtTime(0.35, at(0.015)); pg.gain.exponentialRampToValueAtTime(0.0001, at(0.1));
+  p.connect(plp).connect(pg).connect(a.destination); p.start(t); p.stop(at(0.12));
+  // «ssj»: sus som synker fra lyst til mørkere
+  const n = noise(a, 0.5 * K), bp = a.createBiquadFilter(), ng = a.createGain();
+  bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(5200, at(0.04)); bp.frequency.exponentialRampToValueAtTime(1800, at(0.42));
+  ng.gain.setValueAtTime(0.0001, at(0.04)); ng.gain.exponentialRampToValueAtTime(0.3, at(0.09)); ng.gain.setValueAtTime(0.3, at(0.26)); ng.gain.exponentialRampToValueAtTime(0.0001, at(0.46));
+  n.connect(bp).connect(ng).connect(a.destination); n.start(at(0.04)); n.stop(at(0.5));
+  // «uuuu»: myk tone som glir nedover og blir borte
+  const o = a.createOscillator(), lp = a.createBiquadFilter(), og = a.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(480, at(0.3)); o.frequency.exponentialRampToValueAtTime(190, at(1.05));
+  lp.type = 'lowpass'; lp.frequency.value = 900;
+  og.gain.setValueAtTime(0.0001, at(0.3)); og.gain.exponentialRampToValueAtTime(0.16, at(0.38)); og.gain.exponentialRampToValueAtTime(0.0001, at(1.05));
+  o.connect(lp).connect(og).connect(a.destination); o.start(at(0.3)); o.stop(at(1.1));
+}
+/** Kvitring fra spurvene. */
+function soundTweet() {
+  const a = audio(); if (!a) return;
+  for (let k = 0; k < 4; k++) {
+    const t = a.currentTime + 0.05 + k * 0.16, o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(3200, t); o.frequency.exponentialRampToValueAtTime(4300, t + 0.06); o.frequency.exponentialRampToValueAtTime(2900, t + 0.1);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.12);
+  }
+}
+
+function star(ctx, x, y, r, color = '#facc15') {
+  ctx.save(); ctx.translate(x, y); ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = '#a16207'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+}
+function sparrow(ctx, x, y, t, dir = 1) {
+  const flap = Math.sin(t * 22) * 5;
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+  ctx.fillStyle = '#8b5e34'; ctx.beginPath(); ctx.ellipse(0, 0, 7, 4.5, 0, 0, Math.PI * 2); ctx.fill(); // kropp
+  ctx.beginPath(); ctx.arc(6, -2.5, 3.2, 0, Math.PI * 2); ctx.fill(); // hode
+  ctx.fillStyle = '#5b3a1e'; ctx.beginPath(); ctx.moveTo(-2, -1); ctx.lineTo(3, -1); ctx.lineTo(-1, -6 - flap); ctx.closePath(); ctx.fill(); // vinge
+  ctx.fillStyle = '#d6b48a'; ctx.beginPath(); ctx.ellipse(1, 1.5, 4, 2, 0, 0, Math.PI * 2); ctx.fill(); // bryst
+  ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.moveTo(9, -2.5); ctx.lineTo(12, -2); ctx.lineTo(9, -1.3); ctx.fill(); // nebb
+  ctx.fillStyle = '#111'; ctx.fillRect(6.5, -3.6, 1.4, 1.4);
+  ctx.fillStyle = '#5b3a1e'; ctx.beginPath(); ctx.moveTo(-6, -1); ctx.lineTo(-11, -3); ctx.lineTo(-10, 1); ctx.closePath(); ctx.fill(); // stjert
+  ctx.restore();
+}
+/** Ring av stjerner og spurver som går rundt over hodet. */
+function dizzyRing(ctx, x, y, t) {
+  const items = 7;
+  const pts = Array.from({ length: items }, (_, i) => { const a = t * 3.2 + (i / items) * Math.PI * 2; return { i, a, x: x + Math.cos(a) * 40, y: y + Math.sin(a) * 12 }; });
+  for (const p of pts.sort((p1, p2) => p1.y - p2.y)) {
+    if (p.i % 2) { ctx.save(); ctx.translate(p.x, p.y - 2); ctx.scale(1.5, 1.5); sparrow(ctx, 0, 0, t + p.i, Math.sin(p.a) > 0 ? -1 : 1); ctx.restore(); } else star(ctx, p.x, p.y, 9);
+  }
+}
+/** Tegneserieboble med takkete kant, f.eks. «KRASJ!». */
+function burst(ctx, x, y, text, scale = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+  ctx.beginPath();
+  for (let i = 0; i < 22; i++) { const a = (i / 22) * Math.PI * 2, r = i % 2 ? 30 : 46; ctx.lineTo(Math.cos(a) * r * 1.35, Math.sin(a) * r); }
+  ctx.closePath(); ctx.fillStyle = '#fde047'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#b91c1c'; ctx.stroke();
+  ctx.fillStyle = '#b91c1c'; ctx.font = '900 22px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, 1);
+  ctx.restore();
+}
+// ---------- kjøpere i stil C (skyggelagt, halvrealistisk) ----------
+const LOOK = {
+  skin: ['#f1c7a1', '#e9b48a', '#f6d3b5', '#a56d48', '#f0c29c', '#c98d64', '#8a5a3c'],
+  hair: ['#6b4a2b', '#bfbfbf', '#c98f3e', '#1f1a17', '#3b2a1d', '#8a8a8a', '#a0522d'],
+  style: ['short', 'short', 'bald', 'pony', 'long', 'short'],
+  jacket: ['#1e3a5f', '#2f5d3a', '#7c2d42', '#374151', '#9a3412', '#4b5563', '#0f4c5c'],
+  cap: [null, null, '#d32f2f', '#0e7490', '#1f2937', null],
+};
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+/** Tilfeldig utseende for en ny kjøper. */
+function randomLook() {
+  const style = pick(LOOK.style), hair = pick(LOOK.hair);
+  return { skin: pick(LOOK.skin), hair, style, jacket: pick(LOOK.jacket), cap: style === 'pony' || style === 'long' ? null : pick(LOOK.cap),
+    beard: style !== 'pony' && style !== 'long' && Math.random() < 0.3 ? hair : null, glasses: Math.random() < 0.25 };
+}
+function shade(hex, d) { const n = parseInt(hex.slice(1), 16), f = (v) => Math.max(0, Math.min(255, v + d)); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+/** Hode med hår, ansikt, skjegg, briller og caps. Hodets sentrum er (0,-74). */
+function lookHead(ctx, p) {
+  const c = ctx;
+  c.fillStyle = p.skin; c.fillRect(-5, -60, 10, 8); // hals
+  c.beginPath(); c.ellipse(0, -74, 11, 14, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(-11, -73, 2.5, 4, 0, 0, Math.PI * 2); c.ellipse(11, -73, 2.5, 4, 0, 0, Math.PI * 2); c.fill(); // ører
+  c.fillStyle = p.hair;
+  if (p.style === 'short') { c.beginPath(); c.ellipse(0, -82, 11.5, 8, 0, Math.PI, 0); c.fill(); c.fillRect(-11.5, -83, 3, 8); c.fillRect(8.5, -83, 3, 8); }
+  if (p.style === 'bald') { c.fillRect(-11, -76, 3, 6); c.fillRect(8, -76, 3, 6); }
+  if (p.style === 'pony' || p.style === 'long') {
+    c.beginPath(); c.ellipse(0, -82, 12, 9, 0, Math.PI, 0); c.fill(); c.fillRect(-12, -83, 4, p.style === 'long' ? 26 : 12); c.fillRect(8, -83, 4, p.style === 'long' ? 26 : 12);
+    if (p.style === 'pony') { c.beginPath(); c.ellipse(14, -74, 4, 10, 0.4, 0, Math.PI * 2); c.fill(); }
+  }
+  c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-4, -75, 2.6, 1.8, 0, 0, Math.PI * 2); c.ellipse(4, -75, 2.6, 1.8, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#3b2a1d'; c.beginPath(); c.arc(-4, -75, 1.2, 0, Math.PI * 2); c.arc(4, -75, 1.2, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = p.hair === '#bfbfbf' ? '#8b8b8b' : p.hair; c.lineWidth = 1.3; c.beginPath(); c.moveTo(-7, -79); c.lineTo(-2, -79.5); c.moveTo(2, -79.5); c.lineTo(7, -79); c.stroke();
+  c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -74); c.lineTo(-1.2, -69); c.lineTo(0.8, -69); c.stroke();
+  c.strokeStyle = '#8a3b2a'; c.lineWidth = 1.4; c.beginPath(); c.arc(0, -67, 3.2, 0.2, Math.PI - 0.2); c.stroke();
+  if (p.beard) { c.fillStyle = p.beard; c.beginPath(); c.moveTo(-10, -70); c.quadraticCurveTo(0, -54, 10, -70); c.lineTo(8, -66); c.quadraticCurveTo(0, -60, -8, -66); c.closePath(); c.fill(); c.fillRect(-4, -69.5, 8, 1.6); }
+  if (p.glasses) { c.strokeStyle = '#111'; c.lineWidth = 1.2; c.beginPath(); c.arc(-4, -75, 3.6, 0, Math.PI * 2); c.moveTo(7.6, -75); c.arc(4, -75, 3.6, 0, Math.PI * 2); c.moveTo(-0.4, -75); c.lineTo(0.4, -75); c.stroke(); }
+  if (p.cap) { c.fillStyle = p.cap; c.beginPath(); c.ellipse(0, -84, 12, 7, 0, Math.PI, 0); c.fill(); c.fillRect(-2, -85, 17, 3.5); c.fillStyle = '#f4efe2'; c.fillRect(-4, -89, 8, 3); }
+  // lys og skygge
+  const fg = c.createRadialGradient(-4, -80, 2, 0, -74, 16); fg.addColorStop(0, 'rgba(255,255,255,.22)'); fg.addColorStop(1, 'rgba(0,0,0,.18)');
+  c.fillStyle = fg; c.beginPath(); c.ellipse(0, -74, 11, 14, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(220,90,80,.18)'; c.beginPath(); c.arc(-6.5, -70, 2.6, 0, Math.PI * 2); c.arc(6.5, -70, 2.6, 0, Math.PI * 2); c.fill();
+}
+/** Kjøper i stil C. (0,0) er der figuren står bak disken. */
+function drawLook(ctx, p) {
+  const c = ctx, g = c.createLinearGradient(-20, 0, 20, 0);
+  g.addColorStop(0, shade(p.jacket, -30)); g.addColorStop(0.5, p.jacket); g.addColorStop(1, shade(p.jacket, -45));
+  c.fillStyle = g; c.beginPath(); c.moveTo(-18, -52); c.quadraticCurveTo(0, -59, 18, -52); c.quadraticCurveTo(22, -30, 20, -12); c.lineTo(-20, -12); c.quadraticCurveTo(-22, -30, -18, -52); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.15)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-10, -48); c.quadraticCurveTo(-12, -30, -11, -14); c.stroke();
+  c.fillStyle = shade(p.jacket, -20); c.beginPath(); c.moveTo(-6, -55); c.lineTo(0, -46); c.lineTo(6, -55); c.closePath(); c.fill();
+  lookHead(c, p);
+}
+const CLERK_LOOK = { skin: '#f2c9a0', hair: '#3b2a1d', style: 'short', jacket: '#0e7490', cap: null, beard: null, glasses: false };
+
+/** Ekspeditøren. (0,0) er føttene bak disken; rot snur ham (liggende når han sendes bortover disken). */
+function drawClerk(ctx, x, y, { rot = 0, sx = 1, holding = false, photo = null } = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(sx, 1);
+  // bilde lastet opp av admin (Ekspeditør på et brett): hode og skuldre over forkleet
+  if (photo) { const h = 80, w = (h * photo.naturalWidth) / photo.naturalHeight; ctx.drawImage(photo, -w / 2, -77 - h, w, h); }
+  ctx.fillStyle = '#e5e7eb'; roundRect(ctx, -18, -78, 36, 60, 8); ctx.fill(); // forkle
+  ctx.fillStyle = '#0e7490'; ctx.fillRect(-18, -78, 36, 16);
+  if (!photo) { ctx.save(); ctx.translate(0, -18); ctx.scale(1.15, 1.15); lookHead(ctx, CLERK_LOOK); ctx.restore(); } // hode i samme stil som kjøperne
+  ctx.restore();
+  return holding;
+}
+
+/** Lappen med VPNKRT (våpenkort) som kundene holder i hånda. */
+function drawNote(ctx, x, y) {
+  ctx.save(); ctx.translate(x - 26, y - 40); ctx.rotate(-0.12);
+  ctx.fillStyle = '#fffbeb'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1; roundRect(ctx, -15, -7, 30, 13, 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#111'; ctx.font = '900 7px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VPNKRT', 0, 2.5);
+  ctx.restore();
+}
+/** Skytterbriller (brett 7), tegnet: stang med røde knotter, ring, holder og blender, og bøyler på sidene. (x, y) er bunnen. */
+function drawGlasses(ctx, x, y, empty) {
+  ctx.save(); ctx.translate(x, y); if (empty) ctx.globalAlpha = 0.45;
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-22, -26); ctx.quadraticCurveTo(-26, -12, -22, 0); ctx.moveTo(22, -26); ctx.quadraticCurveTo(26, -12, 22, 0); ctx.stroke(); // bøyler
+  ctx.fillStyle = '#cbd5e1'; ctx.fillRect(-21, -29, 42, 5); // stang
+  ctx.fillStyle = '#b91c1c'; ctx.fillRect(-18, -30, 4, 7); ctx.fillRect(14, -30, 4, 7); ctx.fillRect(-2, -31, 5, 8); // røde knotter
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(-11, -15, 6, 0, Math.PI * 2); ctx.stroke(); // ring
+  ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(0, -18); ctx.moveTo(0, -18); ctx.lineTo(-3, -10); ctx.moveTo(0, -18); ctx.lineTo(3, -10); ctx.stroke(); // holder
+  ctx.fillStyle = '#e2e8f0'; roundRect(ctx, 6, -23, 11, 15, 2); ctx.fill(); ctx.stroke(); // blender
+  ctx.restore();
+  if (empty) { ctx.save(); ctx.fillStyle = '#e5e7eb'; roundRect(ctx, x - 13, y - 20, 26, 11, 3); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = '800 8px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('TOM', x, y - 12); ctx.restore(); }
+}
+
+function ammodisken(ui) {
+  const LANES = 4;
+  const laneY = (i) => 175 + i * 105; // diskens overflate
+  const LEFT = 120, RIGHT = 800; // døra til venstre, ekspeditøren til høyre
+  let s;
+  const N = LEVELS.length;
+  const drawWave = (n) => { const [a, b] = LEVELS[n - 1].persons; return a + Math.floor(Math.random() * (b - a + 1)); };
+  // Admin kan velge hvilket brett spillet starter på (for å teste). Da telles ikke resultatet.
+  const START = Math.min(N, Math.max(1, Math.round(Number(ui.startWave) || 1)));
+  const reset = () => {
+    s = { phase: 'ready', lane: 0, score: 0, lives: 3, wave: START, waveN: 0, boxes: [], empties: [], customers: [], spawned: 0, nextSpawn: 1.2, fetching: 0, flash: null, t: 0, msg: null, anim: null };
+    s.waveN = drawWave(START);
+    ui.status('');
+  };
+  reset();
+  let startAt = performance.now();
+  // Kjendisbrettet: skytterne (navnelapp, andel og bilde) hentes fra serveren. Uten samtykkede kjendiser brukes vanlige figurer.
+  let celebs = [];
+  ui.celebs?.().then((list) => { celebs = (list ?? []).map((c) => { const img = new Image(); img.src = c.photo; return { ...c, img }; }); }).catch(() => {});
+  // Hver bildefigur har egne brett og en andel (%) av kjøperne der. Resten er vanlige figurer.
+  const pickCeleb = (wave) => {
+    const here = celebs.filter((c) => c.role !== 'clerk' && c.levels.includes(wave));
+    let r = Math.random() * 100;
+    for (const c of here) { r -= c.weight; if (r < 0) return c; }
+    return null;
+  };
+  // Ekspeditør med eget bilde på dette brettet (lagt inn av admin), ellers den tegnede.
+  const clerkPhoto = () => { const c = celebs.find((x) => x.role === 'clerk' && x.levels.includes(s.wave)); return c?.img.complete && c.img.naturalWidth ? c.img : null; };
+  const lvl = () => LEVELS[s.wave - 1];
+  // Uten riktig kode er brett 5 et vanlig brett (ikke Kjendisbrettet).
+  const levelTitle = (n) => (LEVELS[n - 1].celebs && !ui.unlocked ? '' : LEVELS[n - 1].title ?? '');
+  const glassesLevel = () => !!levelAmmo(s.wave)?.glasses;
+  const itemName = () => (glassesLevel() ? 'Brillene' : 'Ammoboksen');
+  // På alle brett kommer det av og til kunder uten våpenkort (VPNKRT). De snur midt på disken og går ut. Får de ammo, høres politisirenen.
+  const SPAWN_GAP = 95; // minste avstand (px) mellom en ny kunde og den som gikk inn før på samme disk
+  const NOCARD_FROM = 1, NOCARD_SHARE = 0.15, MID = (120 + 800) / 2;
+  const waveSize = () => s.waveN;
+  const speed = () => 18 + lvl().speed * 2.2; // fart 10/100 ≈ 40 px/s, 100/100 ≈ 240 px/s
+  const active = () => s.customers.filter((c) => c.state !== 'gone').length;
+  const finish = (won) => {
+    s.phase = 'done'; s.won = won;
+    if (START > 1) { ui.status(`Slutt! ${s.score} poeng, kom til brett ${s.wave} av ${N}. Startet på brett ${START} (admin) – resultatet telles ikke.`); return; }
+    const best = saveBest('ammodisken', { score: s.score, wave: s.wave }, (a, b) => a.score > b.score);
+    ui.submit({ score: s.score, detail: won ? `runna – alle ${N} brett` : `brett ${s.wave}` });
+    ui.status(won ? `Du runna Ammodisken – alle ${N} brett! ${s.score} poeng.${best ? ' Ny personlig rekord!' : ''}` : `Slutt! ${s.score} poeng, kom til brett ${s.wave} av ${N}.${best ? ' Ny personlig rekord!' : ''}`); ui.refreshBest();
+  };
+  // Feil spilles av som en kort animasjon (maks ca. 2,5 s) før livet trekkes. Spillet står stille imens.
+  const ANIM_SECS = { thrown: 2.6, crash: 1.5, flush: 2.1, police: 2.2 };
+  const fail = (kind, why, extra = {}) => {
+    s.phase = 'anim'; s.anim = { kind, why, at: performance.now(), ...extra };
+    if (kind === 'crash') soundCrash();
+    if (kind === 'flush') setTimeout(soundFlush, 350);
+    if (kind === 'police') soundSiren();
+  };
+  const lose = (why) => {
+    s.lives--; s.flash = { why, at: performance.now() };
+    // som i klassiske barspill: diskene tømmes og runden fortsetter
+    s.boxes = []; s.empties = []; s.customers = s.customers.map((c) => ({ ...c, x: Math.min(c.x, LEFT + 40) }));
+    if (s.lives <= 0) finish(false);
+  };
+  const serve = () => {
+    audio(); // lyd må startes av et tastetrykk eller trykk
+    if (s.phase !== 'run' || s.fetching) return;
+    s.fetching = 0.22; // henter boks fra hylla
+    const lane = s.lane; // esken går til disken ekspeditøren sto ved, selv om han flytter seg med en gang
+    setTimeout(() => { if (s.phase === 'run') { s.boxes.push({ lane, x: RIGHT - 30 }); soundWhoosh(); } }, 220);
+  };
+  const move = (d) => { if (s.phase === 'run') s.lane = clamp(s.lane + d, 0, LANES - 1); };
+  // Holdes en piltast nede, flytter ekspeditøren seg raskt videre (etter 0,13 s, så hvert 0,07 s) – raskere enn tastaturets egen gjentakelse.
+  const held = { dir: 0, wait: 0 };
+  ui.action('⬆️', () => move(-1)); ui.action('⬇️', () => move(1)); ui.action('📦 Send boks', serve);
+
+  function drawShooter(ctx, x, y, hue, drinking, celeb, look) {
+    if (celeb) return drawCeleb(ctx, x, y, celeb, drinking);
+    if (look) { ctx.save(); ctx.translate(x, y); drawLook(ctx, look); if (drinking) { ctx.fillStyle = '#e7c35a'; ctx.fillRect(10, -50, 16, 12); } ctx.restore(); return; }
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = `hsl(${hue} 45% 38%)`; roundRect(ctx, -16, -58, 32, 46, 8); ctx.fill(); // jakke
+    ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(0, -70, 12, 0, Math.PI * 2); ctx.fill(); // hode
+    ctx.fillStyle = '#d32f2f'; ctx.fillRect(-14, -84, 28, 7); ctx.fillRect(-2, -80, 18, 4); ctx.fillStyle = '#f4efe2'; ctx.fillRect(-7, -83, 12, 4); // rød caps med merke
+    ctx.fillStyle = '#111'; ctx.fillRect(4, -73, 3, 3);
+    if (drinking) { ctx.fillStyle = '#e7c35a'; ctx.fillRect(10, -50, 16, 12); }
+    ctx.restore();
+  }
+  /** Kjendis: skytterbildet som hode, jakke og navnelapp over hodet. */
+  function drawCeleb(ctx, x, y, c, drinking) {
+    if (c.cutout) {
+      // bilde uten bakgrunn: overkroppen, like høy som de andre figurene (fra hodet til disken)
+      ctx.save(); ctx.translate(x, y);
+      const ok = c.img.complete && c.img.naturalWidth, h = 78, w = ok ? (h * c.img.naturalWidth) / c.img.naturalHeight : 34;
+      if (ok) ctx.drawImage(c.img, -w / 2, -12 - h, w, h); else drawLook(ctx, CLERK_LOOK);
+      if (c.label) { ctx.font = '800 11px Inter, system-ui, sans-serif'; const tw = ctx.measureText(c.label).width + 12; ctx.fillStyle = '#fff'; roundRect(ctx, -tw / 2, -12 - h - 18, tw, 15, 4); ctx.fill(); ctx.strokeStyle = GOLD; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.fillText(c.label, 0, -12 - h - 7); }
+      if (drinking) { ctx.fillStyle = '#e7c35a'; ctx.fillRect(10, -50, 16, 12); }
+      ctx.restore(); return;
+    }
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = '#1e3a5f'; roundRect(ctx, -17, -58, 34, 46, 8); ctx.fill(); // skytterjakke
+    ctx.fillStyle = '#c8102e'; ctx.fillRect(-17, -46, 34, 4);
+    const r = 17, cy = -76;
+    ctx.save(); ctx.beginPath(); ctx.arc(0, cy, r, 0, Math.PI * 2); ctx.closePath();
+    if (c.img.complete && c.img.naturalWidth) {
+      ctx.clip();
+      const sc = Math.max((2 * r) / c.img.naturalWidth, (2 * r) / c.img.naturalHeight), iw = c.img.naturalWidth * sc, ih = c.img.naturalHeight * sc;
+      ctx.drawImage(c.img, -iw / 2, cy - r - (ih - 2 * r) * 0.15, iw, ih); // litt høyt, så ansiktet kommer med
+    } else { ctx.fillStyle = '#f2c9a0'; ctx.fill(); }
+    ctx.restore();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, cy, r, 0, Math.PI * 2); ctx.stroke();
+    // navnelapp
+    if (c.label) {
+      ctx.font = '800 11px Inter, system-ui, sans-serif'; const tw = ctx.measureText(c.label).width + 12;
+      ctx.fillStyle = '#fff'; roundRect(ctx, -tw / 2, cy - r - 20, tw, 15, 4); ctx.fill(); ctx.strokeStyle = GOLD; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.fillText(c.label, 0, cy - r - 9);
+    }
+    if (drinking) { ctx.fillStyle = '#e7c35a'; ctx.fillRect(10, -50, 16, 12); }
+    ctx.restore();
+  }
+  function drawBox(ctx, x, y, empty) {
+    const am = levelAmmo(s.wave);
+    if (am?.glasses) return drawGlasses(ctx, x, y, empty);
+    if (am?.img.complete && am.img.naturalWidth) {
+      // eskebildet, nederste kant på disken; tomme esker er bleke og merket «TOM»
+      const w = 46, h2 = (w * am.img.naturalHeight) / am.img.naturalWidth;
+      ctx.save(); if (empty) ctx.globalAlpha = 0.45;
+      ctx.drawImage(am.img, x - w / 2, y - h2, w, h2); ctx.restore();
+      if (empty) { ctx.save(); ctx.fillStyle = '#e5e7eb'; roundRect(ctx, x - 13, y - h2 / 2 - 6, 26, 11, 3); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = '800 8px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('TOM', x, y - h2 / 2 + 2); ctx.restore(); }
+      return;
+    }
+    if (am && !am.img.src) {
+      // tegnet eske
+      ctx.save(); ctx.translate(x, y); if (empty) ctx.globalAlpha = 0.45;
+      ctx.fillStyle = am.c1; roundRect(ctx, -22, -28, 44, 28, 3); ctx.fill();
+      ctx.fillStyle = am.c2; ctx.fillRect(-22, -14, 44, 7);
+      ctx.fillStyle = '#fff'; ctx.font = '800 7px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(empty ? 'TOM' : am.brand, 0, -18);
+      ctx.font = '800 5px Inter, system-ui, sans-serif'; ctx.fillText(am.product.toUpperCase(), 0, -9);
+      ctx.restore(); return;
+    }
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = empty ? '#9ca3af' : '#16a34a'; roundRect(ctx, -14, -16, 28, 16, 3); ctx.fill();
+    ctx.fillStyle = empty ? '#e5e7eb' : '#fef3c7'; ctx.fillRect(-10, -12, 20, 6);
+    ctx.fillStyle = '#111'; ctx.font = '700 7px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(empty ? 'TOM' : '.22 LR', 0, -7);
+    ctx.restore();
+  }
+
+  return {
+    reset: () => { reset(); startAt = performance.now(); },
+    draw(ctx, t, dt) {
+      const now = performance.now(), pre = (now - startAt) / 1000;
+      // spillet starter først når spilleren trykker mellomrom (eller på skjermen)
+      // butikken
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3a2a1e'); g.addColorStop(1, '#1d140e'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      // reklameskilt: én sponsor per brett
+      {
+        const sp = levelSponsor(s.wave), bw = 340, bh = 80, x0 = W / 2 - 40 - bw / 2;
+        ctx.fillStyle = sp ? '#fff' : '#1c130d'; roundRect(ctx, x0, 8, bw, bh, 10); ctx.fill(); ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.stroke();
+        ctx.textAlign = 'center';
+        const am = levelAmmo(s.wave);
+        if (sp?.brand && am?.img.complete && am.img.naturalWidth) {
+          // produsentbrett: esken til venstre, merke og produkt til høyre
+          const ih = bh - 14, iw = (ih * am.img.naturalWidth) / am.img.naturalHeight;
+          ctx.drawImage(am.img, x0 + 12, 8 + 7, iw, ih);
+          ctx.textAlign = 'left'; ctx.fillStyle = '#111'; ctx.font = '900 30px Inter, system-ui, sans-serif'; ctx.fillText(sp.name.toUpperCase(), x0 + iw + 26, 46);
+          ctx.fillStyle = '#334155'; ctx.font = '700 14px Inter, system-ui, sans-serif'; ctx.fillText(am.product, x0 + iw + 26, 68);
+        } else if (sp?.img.complete && sp.img.naturalWidth) {
+          const sc = Math.min((bw - 20) / sp.img.naturalWidth, (bh - 16) / sp.img.naturalHeight), iw = sp.img.naturalWidth * sc, ih = sp.img.naturalHeight * sc;
+          ctx.drawImage(sp.img, x0 + (bw - iw) / 2, 8 + (bh - ih) / 2, iw, ih);
+        } else if (sp) { ctx.fillStyle = '#111'; ctx.font = '900 28px Inter, system-ui, sans-serif'; ctx.fillText(sp.name.toUpperCase(), x0 + bw / 2, sp.text ? 46 : 58); if (sp.text) { ctx.fillStyle = '#334155'; ctx.font = '700 14px Inter, system-ui, sans-serif'; ctx.fillText(sp.text, x0 + bw / 2, 70); } }
+        else { ctx.fillStyle = GOLD; ctx.font = '800 20px Inter, system-ui, sans-serif'; ctx.fillText('AMMODISKEN', x0 + bw / 2, 44); ctx.fillStyle = '#d6e4e8'; ctx.font = '600 13px Inter, system-ui, sans-serif'; ctx.fillText('Skytterlagets kiosk', x0 + bw / 2, 68); }
+        ctx.fillStyle = '#d6e4e8'; ctx.font = '700 12px Inter, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(`BRETT ${s.wave} / ${LEVELS.length}${levelTitle(s.wave) ? ` · ${levelTitle(s.wave).toUpperCase()}` : ''}`, x0 + bw + 14, 30);
+        ctx.fillStyle = '#8fb3bf'; ctx.font = '600 12px Inter, system-ui, sans-serif';
+        ctx.fillText(ammoName(levelAmmo(s.wave)), x0 + bw + 14, 50);
+        const champ = CHAMPIONSHIPS[s.wave];
+        if (champ && Math.floor(now / 400) % 2 === 0) { ctx.fillStyle = GOLD; ctx.font = '900 14px Inter, system-ui, sans-serif'; ctx.fillText(`🏆 Snart er det ${champ}`, x0 + bw + 14, 72); }
+      }
+      // hylla bak ekspeditøren
+      ctx.fillStyle = '#5b4330'; ctx.fillRect(RIGHT + 60, 110, 90, H - 140);
+      for (let i = 0; i < 6; i++) { ctx.fillStyle = '#3f2e20'; ctx.fillRect(RIGHT + 60, 170 + i * 72, 90, 5); for (let j = 0; j < 2; j++) drawBox(ctx, RIGHT + 82 + j * 46, 170 + i * 72, false); }
+      // dør
+      ctx.fillStyle = '#26180f'; ctx.fillRect(20, 120, 70, H - 150); ctx.fillStyle = GOLD; ctx.fillRect(76, H * 0.55, 6, 6);
+      // diskene
+      for (let i = 0; i < LANES; i++) {
+        const y = laneY(i);
+        ctx.fillStyle = '#7a5a3c'; ctx.fillRect(LEFT, y, RIGHT - LEFT, 16);
+        ctx.fillStyle = '#9c7650'; ctx.fillRect(LEFT, y - 4, RIGHT - LEFT, 5);
+        ctx.fillStyle = '#4a3423'; ctx.fillRect(LEFT, y + 16, RIGHT - LEFT, 30);
+        ctx.fillStyle = '#2b1d13'; ctx.fillRect(LEFT - 8, y - 70, 8, 116); // veggen i venstre ende av disken
+      }
+      if (s.phase === 'run') {
+        s.t += dt;
+        if (held.dir) { held.wait -= dt; if (held.wait <= 0) { move(held.dir); held.wait = 0.07; } }
+        if (s.fetching) s.fetching = Math.max(0, s.fetching - dt);
+        // nye skyttere
+        s.nextSpawn -= dt;
+        // Nye kunder kommer aldri oppå hverandre: disken de går til må ha ledig plass ved døra, ellers venter de litt.
+        const freeLanes = () => Array.from({ length: LANES }, (_, i) => i)
+          .filter((i) => !s.customers.some((c) => c.lane === i && c.state !== 'gone' && c.x < LEFT - 10 + SPAWN_GAP));
+        if (s.nextSpawn <= 0 && s.spawned < waveSize() && active() < lvl().together && !freeLanes().length) s.nextSpawn = 0.25;
+        if (s.nextSpawn <= 0 && s.spawned < waveSize() && active() < lvl().together) {
+          const celeb = pickCeleb(s.wave), lanes = freeLanes();
+          s.customers.push({ lane: lanes[Math.floor(Math.random() * lanes.length)], x: LEFT - 10, hue: Math.floor(rand(0, 360)), state: 'walk', pause: 0, back: 0, want: 1 + Math.floor(Math.random() * lvl().maxBoxes),
+            celeb, look: randomLook(), card: !!celeb || s.wave < NOCARD_FROM || Math.random() >= NOCARD_SHARE }); // skytterbildene har alltid våpenkort
+          s.spawned++; s.nextSpawn = lvl().gap * rand(0.7, 1.3);
+        }
+        // skyttere går mot disken, med små pauser
+        for (const c of s.customers) {
+          if (c.state === 'walk') {
+            if (c.pause > 0) c.pause -= dt; else { c.x += speed() * dt; if (Math.random() < dt * Math.max(0.1, 0.45 - s.wave * 0.035)) c.pause = rand(0.3, 1.1); }
+            if (!c.card && !glassesLevel() && c.x >= MID) { c.state = 'leave'; continue; } // uten våpenkort: snur midt på disken
+            if (c.x >= RIGHT - 40) { c.x = RIGHT - 40; fail('thrown', 'Skytteren nådde enden av disken og sendte ekspeditøren i veggen!', { lane: c.lane }); break; }
+          } else if (c.state === 'leave') {
+            c.x -= speed() * 1.2 * dt;
+            if (c.x < LEFT - 20) c.state = 'gone';
+          } else if (c.state === 'back') {
+            c.x -= 260 * dt; c.back -= dt;
+            if (c.x < LEFT - 20) { c.state = 'gone'; s.score += 100; }
+            else if (c.back <= 0 && c.want > 0) { c.state = 'use'; c.use = rand(0.8, 1.6); }
+          } else if (c.state === 'use') {
+            c.use -= dt;
+            if (c.use <= 0) { s.empties.push({ lane: c.lane, x: c.x + 20 }); c.state = 'walk'; }
+          }
+        }
+        // fulle bokser sklir mot venstre
+        for (const b of s.boxes) {
+          b.x -= 420 * dt;
+          const c = s.customers.filter((cc) => cc.lane === b.lane && (cc.state === 'walk' || cc.state === 'leave') && cc.x + 18 >= b.x && cc.x - 10 <= b.x).sort((a, bb) => bb.x - a.x)[0];
+          if (c && !c.card && !glassesLevel()) {
+            // står det en kunde med våpenkort lenger ute på disken, sklir esken forbi og går til den
+            if (s.customers.some((o) => o !== c && o.card && o.lane === b.lane && o.x < b.x && (o.state === 'walk' || o.state === 'leave'))) continue;
+            b.done = true; fail('police', 'Oops – ammo til en uten våpenkort!', { lane: b.lane }); break;
+          }
+          if (c) { b.done = true; c.state = 'back'; c.back = 0.6; c.want--; s.score += 50; } // dyttes ca. 150 px bakover; nær døra rygger skytteren ut med én eske
+          else if (b.x < LEFT) { b.done = true; fail('crash', `${itemName()} krasjet i veggen – ingen tok imot!`, { lane: b.lane }); break; }
+        }
+        s.boxes = s.boxes.filter((b) => !b.done);
+        // tomme bokser sklir mot høyre
+        for (const e of s.empties) {
+          e.x += (200 + s.wave * 10) * dt;
+          if (e.x >= RIGHT - 24) {
+            e.done = true;
+            if (s.lane === e.lane) s.score += 25; else { fail('flush', 'En tom eske havnet på gulvet!', { lane: e.lane }); break; }
+          }
+        }
+        s.empties = s.empties.filter((e) => !e.done);
+        s.customers = s.customers.filter((c) => c.state !== 'gone');
+        // runde ferdig
+        if (s.spawned >= waveSize() && !s.customers.length && !s.empties.length && s.phase === 'run') {
+          s.score += 500 * s.wave;
+          if (s.wave >= LEVELS.length) finish(true);
+          else {
+            s.wave++; s.waveN = drawWave(s.wave); s.spawned = 0; s.nextSpawn = 2.2; s.boxes = [];
+            const sp = levelSponsor(s.wave);
+            const ttl = levelTitle(s.wave);
+            s.msg = { text: ttl ? `Brett ${s.wave} – ${ttl}` : `Brett ${s.wave}`, sub: LEVELS[s.wave - 1].celebs && ui.unlocked && !celebs.some((c) => c.levels.includes(s.wave)) ? 'Ingen kjendiser lagt inn ennå – vanlige skyttere i dag'
+              : glassesLevel() ? 'Skytterbriller til alle – også dem uten VPNKRT' : sp ? `Sponset av ${sp.name}` : '', champ: CHAMPIONSHIPS[s.wave], at: now };
+          }
+        }
+      }
+      // tegn skyttere, bokser og ekspeditør
+      for (const c of s.customers) {
+        c.look ??= randomLook(); // alltid figurrekke C når det ikke er en bildefigur
+        drawShooter(ctx, c.x, laneY(c.lane) - 4, c.hue, c.state === 'use', c.celeb, c.look);
+        if (c.card) drawNote(ctx, c.x, laneY(c.lane) - 4);
+      }
+      for (const b of s.boxes) drawBox(ctx, b.x, laneY(b.lane) - 4, false);
+      for (const e of s.empties) drawBox(ctx, e.x, laneY(e.lane) - 4, true);
+      const ey = laneY(s.lane);
+      const an = s.anim, ae = an ? (now - an.at) / 1000 : 0;
+      if (an?.kind === 'thrown') {
+        // fanget (0–0,3 s), sendt bortover disken (0,3–1,2 s), i veggen med stjerner og spurver over hodet (fra 1,2 s)
+        const ly = laneY(an.lane);
+        if (ae < 0.3) drawClerk(ctx, RIGHT + 18 - ae * 40, ly + 30 - Math.sin(ae / 0.3 * Math.PI) * 18, { rot: -ae * 2, photo: clerkPhoto() });
+        else if (ae < 1.2) {
+          const k = (ae - 0.3) / 0.9, x = RIGHT - 10 - (RIGHT - LEFT - 20) * (k * k * (3 - 2 * k));
+          drawClerk(ctx, x, ly - 22, { rot: -Math.PI / 2, photo: clerkPhoto() }); // liggende, hodet først
+          ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x + 40 + i * 14, ly - 34 + i * 8); ctx.lineTo(x + 80 + i * 22, ly - 34 + i * 8); ctx.stroke(); }
+        } else {
+          if (!an.hit) { an.hit = true; soundThump(); setTimeout(soundTweet, 200); }
+          const wob = Math.sin(ae * 14) * 0.06 * Math.max(0, 2 - ae);
+          drawClerk(ctx, LEFT + 22, ly + 6, { rot: -0.18 + wob, sx: 0.82, photo: clerkPhoto() }); // klemt mot veggen
+          dizzyRing(ctx, LEFT + 22 - 16, ly + 6 - 112, ae);
+        }
+      } else {
+        drawClerk(ctx, RIGHT + 18, ey + 30, { photo: clerkPhoto() });
+        if (s.fetching) drawBox(ctx, RIGHT + 40, ey - 20, false);
+        ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(RIGHT - 6, ey - 60, 4, 76);
+      }
+      if (an?.kind === 'crash') {
+        const ly = laneY(an.lane);
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, d = 10 + ae * 70; ctx.fillStyle = i % 2 ? '#16a34a' : '#fef3c7'; ctx.fillRect(LEFT + 6 + Math.cos(a) * d, ly - 16 + Math.sin(a) * d * 0.6 + ae * ae * 60, 7, 5); }
+        burst(ctx, LEFT + 50, ly - 62, 'KRASJ!', Math.min(1, 0.4 + ae * 4));
+      }
+      if (an?.kind === 'flush') {
+        // den tomme esken faller ned på gulvet ved høyre ende av disken og «skylles ned»
+        const ly = laneY(an.lane), fy = Math.min(ly + 62, ly - 4 + ae * ae * 900), spin = Math.min(1, Math.max(0, (ae - 0.35) / 1.6));
+        ctx.save(); ctx.globalAlpha = 1 - spin; ctx.translate(RIGHT - 10, fy); ctx.rotate(spin * 12); ctx.scale(1 - spin * 0.8, 1 - spin * 0.8); drawBox(ctx, 0, 10, true); ctx.restore();
+        if (ae > 0.35) { ctx.strokeStyle = `rgba(56,189,248,${0.8 - spin * 0.6})`; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(RIGHT - 10, ly + 74, 34 - i * 10 - spin * 8, 9 - i * 2.5, 0, ae * 6 + i, ae * 6 + i + 4.5); ctx.stroke(); } }
+      }
+      if (an?.kind === 'police') {
+        // bare politisirene og en snakkeboble over ekspeditøren
+        const bx = RIGHT + 4, by = ey - 150, k = Math.min(1, 0.3 + ae * 5);
+        ctx.save(); ctx.translate(bx - 30, by); ctx.scale(k, k);
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5;
+        roundRect(ctx, -46, -24, 92, 40, 14); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(18, 15); ctx.lineTo(36, 34); ctx.lineTo(30, 15); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.fillRect(18, 12, 13, 5);
+        ctx.fillStyle = '#111'; ctx.font = '900 22px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Oops', 0, 4);
+        ctx.restore();
+      }
+      if (an && ae >= ANIM_SECS[an.kind]) { s.anim = null; s.phase = 'run'; lose(an.why); }
+      // HUD
+      ctx.textAlign = 'left';
+      hudBox(ctx, 16, H - 74, 'Poeng', String(s.score));
+      hudBox(ctx, W - 16, H - 74, 'Brett · liv', `${s.wave} · ${'♥'.repeat(Math.max(0, s.lives))}`, 'right');
+      if (an) { ctx.fillStyle = '#fca5a5'; ctx.font = '800 22px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(an.why, W / 2, H - 34); }
+      else if (s.flash && now - s.flash.at < 1600) { ctx.fillStyle = '#fca5a5'; ctx.font = '800 22px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s.flash.why, W / 2, H - 34); }
+      if (s.msg && s.phase === 'run') { if (s.msg.champ && now - s.msg.at < 3200) blinkBanner(ctx, s.msg.champ, `${s.msg.text}${s.msg.sub ? ` · ${s.msg.sub}` : ''}`, now, 'Snart er det …'); else if (!s.msg.champ && now - s.msg.at < 2200) banner(ctx, s.msg.text, s.msg.sub); }
+      if (s.phase === 'ready') banner(ctx, 'Trykk mellomrom', START > 1 ? `for å starte på brett ${START}${levelTitle(START) ? ` – ${levelTitle(START)}` : ''} (admin)` : 'for å starte · på mobil: trykk på skjermen');
+      if (s.phase === 'done') banner(ctx, `${s.score} poeng`, s.won ? `Du runna spillet – alle ${N} brett!` : `Brett ${s.wave} av ${N}`, s.won ? GOLD : '#fca5a5');
+    },
+    click(x, y) {
+      // trykk på en disk: flytt dit og send en boks (mobil)
+      const i = clamp(Math.round((y - laneY(0)) / 105), 0, LANES - 1);
+      if (s.phase === 'ready') { s.phase = 'run'; return; } // første trykk starter spillet
+      if (s.phase !== 'run') return;
+      s.lane = i; serve();
+    },
+    key(e) {
+      const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+      if (d) { e.preventDefault(); if (!e.repeat) { move(d); held.dir = d; held.wait = 0.13; } return; }
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (s.phase === 'ready') s.phase = 'run'; else serve(); } // mellomrom starter spillet
+    },
+    keyup(e) {
+      if (e.key === '*' || (e.key === 'ArrowUp' && held.dir === -1) || (e.key === 'ArrowDown' && held.dir === 1)) held.dir = 0;
+    },
+  };
+}
+
+
+// ---------- skall ----------
+const $ = (id) => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const HSSEED = [['KIOSKSJEFEN', 40000], ['STANDPLASS', 30000], ['INNERTIER', 22000], ['FELTREV', 16000], ['MAGASIN', 11000], ['KORNSIKTE', 7500], ['REIMA', 5000], ['ANVISER', 3200], ['REKRUTT', 1800], ['NYBEGYNNER', 800]];
+const getName = KK.hs.nameField($('nameSlot'), 'ammodisken-navn', 'EKSPEDITØR');
+const home = $('home'); if (window.KK_HOME) { home.href = window.KK_HOME; home.target = '_blank'; home.rel = 'noopener'; }
+let mode = 'menu', name = '';
+const ui = { unlocked: false, startWave: 1, status() {}, refreshBest() {}, action() {},
+  submit(r) { setTimeout(() => { mode = 'over'; document.body.classList.remove('play'); KK.hs.show({ key: 'ammodisken-topp10', seed: HSSEED, name, score: r.score, tag: r.detail, again: toMenu }); }, 1800); } };
+const game = ammodisken(ui);
+function toMenu() { mode = 'menu'; game.reset(); $('menu').classList.add('show'); document.body.classList.remove('play'); }
+function begin() { KK.init(); KK.resume(); name = getName(); $('menu').classList.remove('show'); document.body.classList.add('play'); game.reset(); game.click(0, 0); mode = 'play'; }
+$('start').addEventListener('click', begin);
+if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
+const key = (k) => ({ key: k, repeat: false, preventDefault() {} });
+cv.addEventListener('pointerdown', (e) => { if (mode !== 'play') return; e.preventDefault(); const r = cv.getBoundingClientRect(); game.click((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height); });
+for (const [id, k] of [['up', 'ArrowUp'], ['down', 'ArrowDown']]) {
+  $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'play') game.key(key(k)); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(ev, () => game.keyup(key(k)));
+}
+$('send').addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'play') game.key(key(' ')); });
+addEventListener('keydown', (e) => { if (mode === 'play') game.key(e); else if (mode === 'menu' && e.key === 'Enter' && $('menu').classList.contains('show') && e.target.tagName !== 'INPUT') begin(); });
+addEventListener('keyup', (e) => game.keyup(e));
+addEventListener('contextmenu', (e) => e.preventDefault());
+let last = performance.now();
+function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; game.draw(ctx, now / 1000, mode === 'play' ? dt : 0); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+window.__game = { game, get mode() { return mode; }, begin, LEVELS };
+KK.intro(() => { $('menu').classList.add('show'); });
+</script>
+</body>
+</html>

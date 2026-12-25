@@ -17,14 +17,13 @@ h1{margin:0 0 10px;text-align:center;font-size:13px;font-weight:800;letter-spaci
 #games{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .game{display:block;padding:8px 8px 10px;border-radius:14px;background:linear-gradient(#17366b,#0c2147);border:2px solid #b9c3d2;box-shadow:0 5px 0 #040c1c;color:#fff;text-decoration:none;text-align:center;opacity:0;transform:translateY(18px) scale(.94);transition:opacity .45s,transform .45s cubic-bezier(.2,1.4,.4,1),border-color .15s,box-shadow .15s;transition-delay:calc(var(--i)*90ms),calc(var(--i)*90ms),0s,0s}
 body.ready .game{opacity:1;transform:none}
-#games .game:last-child{grid-column:1/-1;max-width:calc(50% - 6px);width:100%;justify-self:center}
 .prod{margin-top:26px;opacity:0;transition:opacity .5s .4s} body.ready .prod{opacity:1}
 .prod header{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:12px}
 .prod header img{height:54px;width:auto;max-width:40%}
 .prod header div{text-align:left} .prod header b{display:block;font-size:17px;font-weight:800;color:#e8edf5} .prod header span{font-size:12px;color:#8fa0bd}
 .prod nav{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .prod .game{opacity:1;transform:none} .prod .game img{display:block;width:100%;height:auto;border-radius:8px}
-@media (min-width:820px){.prod nav{grid-template-columns:repeat(5,1fr);gap:16px}}
+@media (min-width:820px){.prod nav{grid-template-columns:repeat(6,1fr);gap:16px}}
 #hs{margin-top:22px;opacity:0;transition:opacity .5s .5s} body.ready #hs{opacity:1} #hs[hidden]{display:none}
 #hsGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hsb{background:#0c2147;border:1px solid rgba(185,195,210,.45);border-radius:10px;padding:9px 10px;min-width:0}
@@ -42,8 +41,8 @@ body.ready .game{opacity:1;transform:none}
 .game:hover,.game:focus-visible{border-color:#ff6a1a;box-shadow:0 5px 0 #9c3a06,0 0 22px rgba(255,106,26,.45);outline:none}
 body.ready .game:hover{transform:translateY(-3px)}
 .game:active{transform:translateY(3px)!important;box-shadow:0 2px 0 #9c3a06}
-@media (min-width:820px){#games{grid-template-columns:repeat(5,1fr);gap:16px} #games .game:last-child{grid-column:auto;max-width:none} #hsGrid{grid-template-columns:repeat(5,1fr)!important} #hero{height:50vh} .game b{font-size:17px} .game span{font-size:13px}}
-@media (orientation:landscape) and (max-height:520px){#hero{height:52vh;min-height:150px} #games{grid-template-columns:repeat(5,1fr)} #games .game:last-child{grid-column:auto;max-width:none} .game span{display:none}}
+@media (min-width:820px){#games{grid-template-columns:repeat(6,1fr);gap:16px} #hsGrid{grid-template-columns:repeat(6,1fr)!important} #hero{height:50vh} .game b{font-size:17px} .game span{font-size:13px}}
+@media (orientation:landscape) and (max-height:520px){#hero{height:52vh;min-height:150px} #games{grid-template-columns:repeat(6,1fr)} .game span{display:none}}
 @media (prefers-reduced-motion:reduce){.game{transition:none}}
 </style>
 </head>
@@ -75,6 +74,7 @@ body.ready .game:hover{transform:translateY(-3px)}
 <g transform="rotate(-28 62 60)"><rect x="59" y="34" width="6" height="62" rx="2" fill="url(#lg4-wood)" stroke="#2a1a0c" stroke-width="1.5"/><path d="M34 40q28-18 56 0l-4 6q-24-12-48 0z" fill="#cfd6e0" stroke="#07060f" stroke-width="1.5"/></g>
 <text x="160" y="140" text-anchor="middle" font-size="31" fill="#07060f" stroke="#07060f" stroke-width="7" stroke-linejoin="round">SØLVGRUVA</text>
 <text x="160" y="140" text-anchor="middle" font-size="31" fill="url(#lg4-txt)">SØLVGRUVA</text></svg><span><b>Sølvgruva</b>Rydd gruvegangene – én eller to spillere</span></a>
+<a class="game" href="ammodisken/index.html" data-art="https://claude.ai/artifact/StgnMbsPxtrPnfELPNEn7t" style="--i:5"><svg viewBox="0 0 320 150" aria-hidden="true" style="font-family:'Arial Black',Impact,sans-serif"><rect width="320" height="150" rx="8" fill="#2a1d14"/><rect y="96" width="320" height="10" fill="#9c7650"/><rect y="106" width="320" height="44" fill="#4a3423"/><g transform="translate(64 96)"><rect x="-30" y="-38" width="60" height="38" rx="4" fill="#1d4f91"/><rect x="-30" y="-19" width="60" height="9" fill="#f59e0b"/><text y="-24" text-anchor="middle" font-size="10" fill="#fff">KVERN</text></g><g transform="translate(256 96)"><rect x="-30" y="-38" width="60" height="38" rx="4" fill="#8f1d1d"/><rect x="-30" y="-19" width="60" height="9" fill="#111"/><text y="-24" text-anchor="middle" font-size="10" fill="#fff">KVERN</text></g><path d="M112 70h96M196 62l12 8-12 8" fill="none" stroke="#f4e7cf" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/><text x="160" y="42" text-anchor="middle" font-size="27" fill="#f59e0b" stroke="#120c08" stroke-width="5" paint-order="stroke" letter-spacing="1">AMMODISKEN</text></svg><span><b>Ammodisken</b>Send esker til skytterne i kiosken</span></a>
 </nav>
 
 <section id="hs" aria-label="Toppscore"><h1>Toppscore – ekte spillere</h1><div id="hsGrid"></div><p id="hsNote"></p></section>
@@ -339,7 +339,7 @@ return {init,resume,setOn,tone,noise,music,intro,hs,get on(){return on}};
 <script>
 
 /* samlet toppscore: leser hvert spills liste på denne enheten og viser bare ekte spillere */
-(function(){ const GAMES0=[["Avisruta", "avisgutt-topp10", [["REDAKTØR", 12000], ["SYKKELBUD", 9500], ["POSTMANN", 7600], ["RAGNHILD", 6000], ["TORMOD", 4700], ["MAIKEN", 3600], ["JONAS", 2700], ["BESTEMOR", 1900], ["PUS", 1200], ["NYBEGYNNER", 600]]], ["Karate Kåre", "karatekaare-topp10", [["SENSEI", 9000], ["YLVA", 7200], ["BRAGE", 6100], ["TORA", 5000], ["EIRIK", 4100], ["SIGRID", 3300], ["ODD", 2600], ["LIV", 1900], ["GEIT", 1200], ["NYBEGYNNER", 600]]], ["BreakDance", "breakdance-topp10", [["MASKINEN", 15000], ["TURBO", 11500], ["ROBOTRUNE", 9000], ["GLIDEGURI", 7000], ["SPINNSIRI", 5400], ["FRYSFRODE", 4100], ["BØLGEBENT", 3000], ["VINDMØLLA", 2100], ["PAPPMATTA", 1300], ["NYBEGYNNER", 600]]], ["HV-Gubbs", "kommandoknut-topp10", [["GENERALEN", 20000], ["MAJOR MOE", 15500], ["KAPTEINEN", 12000], ["SERSJANT", 9000], ["KORPORAL", 6800], ["GRENADER", 5000], ["SPEIDER", 3600], ["VAKTPOST", 2400], ["KOKKEN", 1500], ["REKRUTT", 700]]], ["Sølvgruva", "trollgruva-topp10", [["BERGKONGEN", 30000], ["GULLUGLA", 22000], ["NØKKEN", 16000], ["DRAUGEN", 12000], ["STIGER", 9000], ["BERGMANN", 6500], ["HAUER", 4500], ["TUSSEN", 3000], ["LØPEGUTT", 1800], ["NYBEGYNNER", 800]]]]; const GAMESX=GAMES0.concat(window.KK_EXTRA_HS||[]);
+(function(){ const GAMES0=[["Avisruta", "avisgutt-topp10", [["REDAKTØR", 12000], ["SYKKELBUD", 9500], ["POSTMANN", 7600], ["RAGNHILD", 6000], ["TORMOD", 4700], ["MAIKEN", 3600], ["JONAS", 2700], ["BESTEMOR", 1900], ["PUS", 1200], ["NYBEGYNNER", 600]]], ["Karate Kåre", "karatekaare-topp10", [["SENSEI", 9000], ["YLVA", 7200], ["BRAGE", 6100], ["TORA", 5000], ["EIRIK", 4100], ["SIGRID", 3300], ["ODD", 2600], ["LIV", 1900], ["GEIT", 1200], ["NYBEGYNNER", 600]]], ["BreakDance", "breakdance-topp10", [["MASKINEN", 15000], ["TURBO", 11500], ["ROBOTRUNE", 9000], ["GLIDEGURI", 7000], ["SPINNSIRI", 5400], ["FRYSFRODE", 4100], ["BØLGEBENT", 3000], ["VINDMØLLA", 2100], ["PAPPMATTA", 1300], ["NYBEGYNNER", 600]]], ["HV-Gubbs", "kommandoknut-topp10", [["GENERALEN", 20000], ["MAJOR MOE", 15500], ["KAPTEINEN", 12000], ["SERSJANT", 9000], ["KORPORAL", 6800], ["GRENADER", 5000], ["SPEIDER", 3600], ["VAKTPOST", 2400], ["KOKKEN", 1500], ["REKRUTT", 700]]], ["Sølvgruva", "trollgruva-topp10", [["BERGKONGEN", 30000], ["GULLUGLA", 22000], ["NØKKEN", 16000], ["DRAUGEN", 12000], ["STIGER", 9000], ["BERGMANN", 6500], ["HAUER", 4500], ["TUSSEN", 3000], ["LØPEGUTT", 1800], ["NYBEGYNNER", 800]]]]; GAMES0.push(["Ammodisken","ammodisken-topp10",[["KIOSKSJEFEN",40000],["STANDPLASS",30000],["INNERTIER",22000],["FELTREV",16000],["MAGASIN",11000],["KORNSIKTE",7500],["REIMA",5000],["ANVISER",3200],["REKRUTT",1800],["NYBEGYNNER",800]]]); const GAMESX=GAMES0.concat(window.KK_EXTRA_HS||[]);
   const grid=document.getElementById('hsGrid'); let any=false;
   if(window.KK_NOHS){ document.getElementById('hs').hidden=true; return; }
   for(const [name,key,seed] of GAMESX){ let list=[]; try{ const a=JSON.parse(localStorage.getItem(key)); if(Array.isArray(a)) list=a.filter(e=>e&&typeof e.s==='number'&&!e.cpu&&(e.r||!seed.some(s=>s[0]===e.n&&s[1]===e.s))); }catch(e){}
