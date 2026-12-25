@@ -607,6 +607,11 @@ function spyM(){ const g=new T.Group(), coat=L(0xb49a6a), coatD=L(0x8a744c), hat
   g.userData.legs=[]; for(const s of [-1,1]){ const p=new T.Group(); p.position.set(s*.13,.75,0); M(G.box,hat,p,.13,.7,.13,0,-.35,0); M(G.box,blk,p,.15,.08,.3,0,-.72,-.06); g.add(p); g.userData.legs.push(p); }
   g.userData.arms=[]; for(const s of [-1,1]){ const p=new T.Group(); p.position.set(s*.32,1.6,0); M(G.box,coat,p,.13,.6,.13,0,-.3,0); M(G.sph,blk,p,.08,.08,.08,0,-.64,0); g.add(p); g.userData.arms.push(p); }
   M(G.box,blk,g.userData.arms[1],.3,.22,.08,0,-.8,0); g.userData.tail=new T.Group(); return g; }
+function flagM(woman){ const g=new T.Group(), coat=L(woman?0x8a2a5a:0x2f4a6a), coatD=L(woman?0x6a1e44:0x223650), fur=L(0x6a4a2e), furD=L(0x4a3220), blk=L(0x1a1a1e); M(G.box,coat,g,.56,woman?1.15:1.0,.38,0,woman?1.12:1.2,0); M(G.box,coatD,g,.58,.08,.4,0,1.1,0); M(G.box,fur,g,.4,.12,.34,0,1.7,0);
+  M(G.sph,MA.skin,g,.17,.19,.17,0,1.9,0); M(G.box,fur,g,.46,.24,.46,0,2.1,0); M(G.box,furD,g,.5,.1,.5,0,2.0,0); for(const s of [-1,1]) M(G.box,fur,g,.1,.26,.3,s*.22,1.9,.02); M(G.box,blk,g,.05,.03,.03,-.07,1.92,-.17,false); M(G.box,blk,g,.05,.03,.03,.07,1.92,-.17,false);
+  g.userData.legs=[]; for(const s of [-1,1]){ const p=new T.Group(); p.position.set(s*.13,.75,0); M(G.box,blk,p,.13,.7,.13,0,-.35,0); M(G.box,furD,p,.16,.14,.32,0,-.68,-.06); g.add(p); g.userData.legs.push(p); }
+  g.userData.arms=[]; for(const s of [-1,1]){ const p=new T.Group(); p.position.set(s*.34,1.6,0); M(G.box,coat,p,.13,.6,.13,0,-.3,0); M(G.sph,furD,p,.09,.09,.09,0,-.64,0); g.add(p); g.userData.arms.push(p); }
+  const f=new T.Group(); f.position.set(.42,1.2,0); M(G.box,L(0xc9ced6),f,.04,1.9,.04,0,.75,0); M(G.box,L(0xffffff),f,.04,.16,.7,0,1.6,.37,false); M(G.box,L(0x1c3f9e),f,.04,.16,.7,0,1.44,.37,false); M(G.box,L(0xd52b1e),f,.04,.16,.7,0,1.28,.37,false); g.add(f); g.userData.tail=new T.Group(); return g; }
 function obsMesh(o){ let g;
   if(o.type==='parked'||o.type==='car') g=car(o.col,o.type==='car');
   else if(o.type==='cone'){ g=new T.Group(); M(G.box,MT.dark,g,.5,.06,.5,0,.03,0); M(G.cone,MT.cone,g,.2,.75,.2,0,.42,0); M(G.cyl,MT.white,g,.125,.12,.125,0,.42,0,false); }
@@ -614,7 +619,7 @@ function obsMesh(o){ let g;
   else if(o.type==='bundle'){ g=new T.Group(); const b=new T.Group(); b.position.y=.7; M(G.box,MT.paper,b,.7,.4,.5,0,0,0); M(G.box,MT.band,b,.72,.42,.1,0,0,0,false); M(G.box,MT.band,b,.1,.42,.52,0,0,0,false); g.add(b); g.userData.b=b;
     const r=M(G.ring,MT.mark,g,1.5,1.5,1,0,.06,0,false); r.rotation.x=Math.PI/2; }
   else if(o.type==='bonus'){ g=new T.Group(); const b=new T.Group(); b.position.y=.9; M(G.oct,MT.mark,b,1.5,2.1,1.5,0,0,0,false); M(G.oct,MT.markD,b,.8,1.1,.8,0,0,0,false); g.add(b); g.userData.b=b; }
-  else if(o.type==='moose') g=mooseM(); else if(o.type==='camel') g=o.bear?bearM():({owl:owlM,fox:foxM,horse:horseM,cart:cartM}[o.kind]||camelM)(); else if(o.type==='kite') g=kiteM(); else if(o.spy) g=spyM(); else if(o.type==='angry') g=angryM();
+  else if(o.type==='moose') g=mooseM(); else if(o.type==='camel') g=o.bear?bearM():({owl:owlM,fox:foxM,horse:horseM,cart:cartM}[o.kind]||camelM)(); else if(o.type==='kite') g=kiteM(); else if(o.spy===2) g=flagM(o.woman); else if(o.spy) g=spyM(); else if(o.type==='angry') g=angryM();
   else g=dogM();
   g.position.set(o.x,0,-o.s); if(o.type==='dog'||o.type==='moose'||o.type==='angry') g.rotation.y=o.dir>0?-Math.PI/2:Math.PI/2; if(o.type==='camel') g.rotation.y=Math.PI; if(o.type==='dog') g.visible=false; world.add(g); o.m=g; }
 
@@ -675,18 +680,19 @@ function poseRider(dt,speed){
 /* ---------- vær og stemning per runde ---------- */
 const THEMES=[
   {n:'Formiddag',p:'Årnes',sky:0xbfe3f7,hemi:.62,sun:.72,sunC:0xfff1d6,sunP:[-20,32],grass:0xffffff,leaf:0x3f7446,leaf2:0x5a9a52,spruce:0x2f5d3a,fog:[48,104]},
-  {n:'Morgenstemning',sky:0xffd2b0,hemi:.5,sun:.8,sunC:0xffb878,sunP:[-34,11],grass:0xf0dcb8,leaf:0x4a7a46,leaf2:0x7aa052,spruce:0x2f5d3a,fog:[30,95]},
-  {n:'Kveldsstemning',night:1,sky:0x2e2a58,hemi:.38,sun:.4,sunC:0xff8a5a,sunP:[30,9],grass:0x8a88b8,leaf:0x2a4a40,leaf2:0x35584a,spruce:0x1f3f30,fog:[36,96]},
+  {n:'Morgenstemning',p:'Maridalen',sky:0xffd2b0,hemi:.5,sun:.8,sunC:0xffb878,sunP:[-34,11],grass:0xf0dcb8,leaf:0x4a7a46,leaf2:0x7aa052,spruce:0x2f5d3a,fog:[30,95]},
+  {n:'Kveldsstemning',p:'Tromsø',flag1:1,night:1,sky:0x2e2a58,hemi:.38,sun:.4,sunC:0xff8a5a,sunP:[30,9],grass:0x8a88b8,leaf:0x2a4a40,leaf2:0x35584a,spruce:0x1f3f30,fog:[36,96]},
   {n:'Regnvær',p:'Bergen',sky:0x7c8894,hemi:.5,sun:.2,sunC:0xcfd8e0,sunP:[-20,32],grass:0xa8b8a8,leaf:0x35603f,leaf2:0x487a4c,spruce:0x2a5236,fog:[26,84],fx:'rain'},
-  {n:'Høst',sky:0xdbe4e8,hemi:.6,sun:.7,sunC:0xffe0b0,sunP:[-26,20],grass:0xe6c878,leaf:0xd9702a,leaf2:0xe8b43a,spruce:0x3a5d36,fog:[44,104],fx:'leaves'},
+  {n:'Høst',p:'Røros',sky:0xdbe4e8,hemi:.6,sun:.7,sunC:0xffe0b0,sunP:[-26,20],grass:0xe6c878,leaf:0xd9702a,leaf2:0xe8b43a,spruce:0x3a5d36,fog:[44,104],fx:'leaves'},
   {n:'Snø',p:'Svalbard',sky:0xe2ecf4,hemi:.78,sun:.6,sunC:0xffffff,sunP:[-20,26],grass:0xffffff,snow:1,slip:1,leaf:0xe6eef4,leaf2:0xf6fafc,spruce:0x7fa090,fog:[44,104]},
   {n:'Vindstorm',p:'Andøya',sky:0x8f9a92,hemi:.52,sun:.3,sunC:0xd8dcd0,sunP:[-20,30],grass:0xb8c4a0,leaf:0x4a6a40,leaf2:0x6a8a50,spruce:0x2f5236,fog:[30,90],fx:'wind',gust:1},
-  {n:'Snøvær',p:'Pyramiden',spy:1,sky:0xc4d0da,hemi:.7,sun:.25,sunC:0xffffff,sunP:[-20,30],grass:0xffffff,snow:1,slip:1,leaf:0xe6eef4,leaf2:0xf6fafc,spruce:0x8faaa0,fog:[20,66],fx:'snow'}
+  {n:'Snøvær',p:'Pyramiden',spy:1,sky:0xc4d0da,hemi:.7,sun:.25,sunC:0xffffff,sunP:[-20,30],grass:0xffffff,snow:1,slip:1,leaf:0xe6eef4,leaf2:0xf6fafc,spruce:0x8faaa0,fog:[20,66],fx:'snow'},
+  {n:'Mild snøstorm',p:'Barentsburg',spy:1,sky:0xd2dce6,hemi:.74,sun:.4,sunC:0xffffff,sunP:[-20,30],grass:0xffffff,snow:1,slip:1,leaf:0xe6eef4,leaf2:0xf6fafc,spruce:0x8faaa0,fog:[30,84],fx:'snow',gust:0}
 ];
 let TH=THEMES[0]; const ROOF0=[0x3a3f4a,0x6b2f28,0x4a4038];
 const PN=520, pGeo=new T.BufferGeometry(), pPos=new Float32Array(PN*3); for(let i=0;i<PN;i++){ pPos[i*3]=rnd(-16,16); pPos[i*3+1]=rnd(0,13); pPos[i*3+2]=rnd(-44,8); }
 pGeo.setAttribute('position',new T.BufferAttribute(pPos,3)); const pMat=new T.PointsMaterial({color:0xffffff,size:.2,transparent:true,opacity:.85,depthWrite:false}), pts=new T.Points(pGeo,pMat); pts.frustumCulled=false; pts.visible=false; scene.add(pts);
-function applyTheme(round,quiet){ TH=THEMES[(round-1)%8]; scene.background.setHex(TH.sky); scene.fog.color.setHex(TH.sky); scene.fog.near=TH.fog[0]; scene.fog.far=TH.fog[1]; hemi.intensity=TH.hemi; sun.intensity=TH.sun; sun.color.setHex(TH.sunC);
+function applyTheme(round,quiet){ TH=THEMES[(round-1)%THEMES.length]; scene.background.setHex(TH.sky); scene.fog.color.setHex(TH.sky); scene.fog.near=TH.fog[0]; scene.fog.far=TH.fog[1]; hemi.intensity=TH.hemi; sun.intensity=TH.sun; sun.color.setHex(TH.sunC);
   grassMat.map=TH.snow?null:grassMap; grassMat.color.setHex(TH.grass); grassMat.needsUpdate=true; MT.leaf.color.setHex(TH.leaf); MT.leaf2.color.setHex(TH.leaf2); MT.spruce.color.setHex(TH.spruce); MT.hedge.color.setHex(TH.snow?0xdfe8ee:0x35633b);
   ROOFS.forEach((m,i)=>m.color.setHex(TH.snow?0xf2f6fa:ROOF0[i]));
   pts.visible=!!TH.fx; if(TH.fx){ const P={rain:[0xcfe0f0,.1,.7],snow:[0xffffff,.24,.95],leaves:[0xe0902a,.26,.95],wind:[0xb8a860,.22,.9]}[TH.fx]; pMat.color.setHex(P[0]); pMat.size=P[1]; pMat.opacity=P[2]; }
@@ -718,14 +724,14 @@ function genRound(round,attract){
   if(!houses.some(h=>h.sub)) houses[0].sub=true;
   houses.forEach(house);
   const endS=46+n*LOT+12;
-  const night=(round-1)%8===2, ease=round===2?1.3:night?1.2:1;
+  const night=(round-1)%THEMES.length===2, ease=round===2?1.3:night?1.2:1;
   if(night) for(let k=0;20+k*LOT<endS+40;k++) lamp(20+k*LOT,k%2?1:-1,true); else for(let s=20;s<endS+40;s+=LOT*2) lamp(s,(s/LOT/2|0)%2?1:-1);
   for(let s=-30;s<40;s+=7) for(const side of [-1,1]) tree(side*rnd(5,14),s,rnd(.8,1.4));
   for(let s=endS+8;s<endS+60;s+=6) for(const side of [-1,1]) tree(side*rnd(5,16),s,rnd(.8,1.5));
   // målstrek
   for(let i=0;i<13;i++) for(let j=0;j<2;j++) M(G.box,(i+j)%2?MT.dark:MT.white,world,.4,.02,.4,-2.4+i*.4,.04,-(endS-4)-j*.4,false);
-  const TR=THEMES[(round-1)%8]; const speed=Math.min(7.2+round*.65,13)-(round===2?.7:night?.5:0), gap=Math.max(10.5,19-round*1.2)*ease;
-  if(!attract){ let s=62, since=0, dogs=0;
+  const TR=THEMES[(round-1)%THEMES.length]; const speed=Math.min(7.2+round*.65,13)-(round===2?.7:night?.5:0), gap=Math.max(10.5,19-round*1.2)*ease;
+  if(!attract){ let s=62, since=0, dogs=0, spyN=0;
     while(s<endS-18){ const r=Math.random(); let o;
       if(since>88){ o={type:'bundle',x:rnd(-1.8,1.8),s,w:.9,h:.9}; since=0; }
       else if(round>=2&&r>.9){ const side=Math.random()<.5?-1:1; o={type:'moose',x:side*5.2,s,w:2.3,h:.9,dir:-side,vx:0,sp:1.9+round*.12}; }
@@ -739,8 +745,9 @@ function genRound(round,attract){
       else if(r<.82){ const v=4+round*.5; o={type:'car',x:-1.4,s:s*(1+v/speed),w:1.7,h:4,vs:-v,col:pick(CARS)}; }
       else if(dogs>=2) o={type:'cone',x:rnd(-2,2),s,w:.5,h:.5};
       else { dogs++; const side=Math.random()<.5?-1:1; o={type:'dog',x:side*3.3,s,w:.9,h:.5,dir:-side,vx:0,sp:3.2+round*.3}; }
-      if(o&&TR.spy&&(o.type==='dog'||o.type==='angry')) o.spy=1;
+      if(o&&TR.spy&&(o.type==='dog'||o.type==='angry')){ o.spy=1+spyN%2; o.woman=(spyN>>1)%2; spyN++; }   // vekselvis spion og flaggbærer
       if(o){ obsMesh(o); obs.push(o); } const d=gap*rnd(.7,1.35); s+=d; since+=d; } }
+  if(!attract&&TR.flag1){ const hs=houses.filter(h=>h.s>70&&h.s<endS-30), h=hs[hs.length>>1]; if(h){ const o={type:'angry',spy:2,woman:Math.random()<.5,x:h.side*5.3,s:h.s,w:.7,h:.7,dir:-h.side,vx:0}; obsMesh(o); obs.push(o); } }
   if(!attract) for(let s=74+rnd(0,20);s<endS-16;s+=rnd(34,56)){ const o={type:'bonus',x:rnd(-2,2),s,w:.9,h:.9}; obsMesh(o); obs.push(o); }
   return {houses,obs,endS,speed,subs:houses.filter(h=>h.sub).length};
 }
@@ -761,7 +768,7 @@ function toss(){
   const dog=g.obs.find(o=>o.type==='dog'&&o.vx&&!o.safe&&!o.gone&&Math.abs(o.s-g.dist)<9);
   if(dog&&(U.snack>0||g.papers>0)){ const sn=U.snack>0; if(sn) U.snack--; else g.papers--; sfx.toss(); hud(); throwT=.3; throwSide=dog.x<g.bx?-1:1;
     const tx=-dog.dir*4.3, it=sn?M(G.box,MT.dogD,world,.22,.1,.12,tx,.08,-(dog.s+1),false):paperMesh(); if(!sn){ it.position.set(tx,.08,-(dog.s+1)); it.visible=true; it.userData.keep=g.dist+16; }
-    dog.safe=1; dog.vx=-dog.dir*5; dog.vs=g.v*.35; dog.m.rotation.y=dog.dir>0?Math.PI/2:-Math.PI/2; pop(dog.x,2,dog.s,dog.spy?'Spionen stikker av med byttet!':sn?'Godbit!':'Hunden løper etter avisa!','#ffd23f'); KK.tone(520,.12,'tri',.06,780); return; }
+    dog.safe=1; dog.vx=-dog.dir*5; dog.vs=g.v*.35; dog.m.rotation.y=dog.dir>0?Math.PI/2:-Math.PI/2; pop(dog.x,2,dog.s,dog.spy===2?'Flaggbæreren løper etter!':dog.spy?'Spionen stikker av med byttet!':sn?'Godbit!':'Hunden løper etter avisa!','#ffd23f'); KK.tone(520,.12,'tri',.06,780); return; }
   if(g.papers<=0){ sfx.empty(); pop(g.bx,1.8,g.dist,'Tomt!','#ffd23f'); return; }
   const side=aimSide(); g.papers--; sfx.toss(); hud(); throwT=.3; throwSide=side;
   g.fly.push({x:g.bx+side*.4,y:1.35,s:g.dist+.2,side,vy:3.3,vx:side*(10.5+U.arm*1.4),vs:g.v*.85,stage:0,m:paperMesh(),rot:0});
@@ -804,11 +811,11 @@ function update(dt){
   for(const o of g.obs){
     if(o.gone) continue;
     if(o.vs){ o.s+=o.vs*dt; o.m.position.z=-o.s; }
-    if(o.type==='dog'){ if(!o.vx&&!o.shy&&o.s-g.dist<16){ if(U.bell&&!o.spy){ o.shy=1; sfx.bell(); pop(g.bx,2,g.dist+2,'Pling!','#fff'); } else { o.vx=o.dir*o.sp; o.s=g.dist-3.6; o.x=-o.dir*3.8; o.vs=g.v+2.6; o.m.visible=true; o.m.rotation.y=-o.dir*.9; if(o.spy){ KK.tone(196,.18,'saw',.07,147); KK.tone(147,.3,'saw',.07,98,.2); } else sfx.bark(); pop(o.x*.6,2,g.dist+3,o.spy?'Spion bakfra!':'Hund bakfra!','#ffd23f'); } } o.x+=o.vx*dt; o.m.position.x=o.x; if(Math.abs(o.x)>4.6&&o.vx){ o.vx=0; o.vs=0; o.x=99; o.gone=true; o.m.visible=false; continue; } }
+    if(o.type==='dog'){ if(!o.vx&&!o.shy&&o.s-g.dist<16){ if(U.bell&&!o.spy){ o.shy=1; sfx.bell(); pop(g.bx,2,g.dist+2,'Pling!','#fff'); } else { o.vx=o.dir*o.sp; o.s=g.dist-3.6; o.x=-o.dir*3.8; o.vs=g.v+2.6; o.m.visible=true; o.m.rotation.y=-o.dir*.9; if(o.spy){ KK.tone(196,.18,'saw',.07,147); KK.tone(147,.3,'saw',.07,98,.2); } else sfx.bark(); pop(o.x*.6,2,g.dist+3,o.spy===2?'Flaggbærer bakfra!':o.spy?'Spion bakfra!':'Hund bakfra!','#ffd23f'); } } o.x+=o.vx*dt; o.m.position.x=o.x; if(Math.abs(o.x)>4.6&&o.vx){ o.vx=0; o.vs=0; o.x=99; o.gone=true; o.m.visible=false; continue; } }
     if(o.type==='moose'){ if(!o.vx&&!o.run&&o.s-g.dist<26){ o.run=1; o.vx=o.dir*o.sp; KK.tone(110,.6,'saw',.09,70); KK.tone(82,.7,'tri',.14,60,.1); pop(o.x*.6,3,o.s,'Elg i veien!','#ffd23f'); } o.x+=o.vx*dt; o.m.position.x=o.x; if(Math.abs(o.x)>7.5&&o.vx){ o.vx=0; o.x=99; } }
     if(o.type==='camel'&&!o.run&&o.s-g.dist<24){ o.run=1; KK.tone(180,.5,'saw',.07,120); KK.tone(150,.4,'saw',.07,100,.35); pop(o.x,o.kind==='fox'||o.kind==='cart'?2:3.6,o.s,o.bear?'En isbjørn?!':({owl:'Ugle i lav flukt!',fox:'En rev!',horse:'Løpsk hest!',cart:'Handlevogn på rømmen!'}[o.kind]||'En kamel?!'),'#ffd23f'); }
     if(o.type==='kite'){ o.x=Math.sin(tG*o.sp+o.ph)*2.4; o.m.position.x=o.x; if(!o.run&&o.s-g.dist<26){ o.run=1; KK.tone(700,.25,'tri',.05,1100); pop(o.x,3,o.s,'Drage i vinden!','#ffd23f'); } }
-    if(o.type==='angry'){ if(!o.run&&o.s-g.dist<24){ o.run=1; o.vx=o.dir*4.4; sfx.scold(); pop(o.x*.7,3,o.s,o.spy?'Stoj! Dokumenty!':'Hvor er avisa mi?!','#ff7b6b'); } if(o.run===1){ o.x+=o.vx*dt; if(o.dir*o.x>=-.2-Math.abs(g.bx)*.0&&Math.abs(o.x)<1.1){ o.run=2; o.vx=0; } o.m.position.x=o.x; } }
+    if(o.type==='angry'){ if(!o.run&&o.s-g.dist<24){ o.run=1; o.vx=o.dir*4.4; sfx.scold(); pop(o.x*.7,3,o.s,o.spy===2?'Flagg i veien!':o.spy?'Stoj! Dokumenty!':'Hvor er avisa mi?!','#ff7b6b'); } if(o.run===1){ o.x+=o.vx*dt; if(o.dir*o.x>=-.2-Math.abs(g.bx)*.0&&Math.abs(o.x)<1.1){ o.run=2; o.vx=0; } o.m.position.x=o.x; } }
     if(o.s<g.dist-14){ o.gone=true; o.m.visible=false; continue; }
     if(Math.abs(o.x-g.bx)<o.w*.43+.25&&Math.abs(o.s-g.dist)<o.h*.43+.6){
       if(o.type==='bundle'){ o.gone=true; o.m.visible=false; g.papers=Math.min(cap()+4,g.papers+6); sfx.pick(); pop(o.x,1.6,o.s,'+6 aviser','#ffd23f'); hud(); }
