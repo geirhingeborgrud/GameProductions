@@ -95,7 +95,11 @@ canvas{width:auto;height:auto;max-width:none;aspect-ratio:auto}
 .btn{font-size:16px}
 .card h2{color:#ffd23f}
 #hitchip{flex-direction:row;align-items:center;gap:6px;padding:2px 6px;min-width:50px;justify-content:flex-end}
-#hit{width:38px;height:38px;aspect-ratio:auto;max-width:none;flex:none}
+#hit{width:38px;height:38px;aspect-ratio:auto;max-width:none;flex:none;transform:scale(.2);transform-origin:100% 20%;image-rendering:pixelated;position:relative;z-index:30}
+#hit.go{animation:hitpop 1.8s ease-in-out}
+@keyframes hitpop{0%{transform:scale(.2)}40%{transform:scale(2)}60%{transform:scale(2)}100%{transform:scale(.2)}}
+#hud,#hitchip{overflow:visible} #hud{position:relative;z-index:30}
+@media (prefers-reduced-motion:reduce){#hit.go{animation:none;transform:scale(1)}}
 #hitname{max-width:64px;white-space:normal;line-height:1.1;font-size:9px;text-align:right}
 #btns{grid-template-columns:1fr}
 .seg{display:flex;gap:8px}
@@ -230,7 +234,7 @@ const inp=[{x:0,y:0,fire:false},{x:0,y:0,fire:false}];
 let hitT=0;
 function hitPic(name,pal,col,label){ const x=$('hit').getContext('2d'); x.clearRect(0,0,44,44); x.strokeStyle=col; x.lineWidth=3; x.beginPath(); x.arc(22,22,20,0,7); x.stroke();
   const rows=SPR[name][0], w=rows[0].length, n=rows.length, sc=Math.floor(28/Math.max(w,n)); for(let r=0;r<n;r++) for(let c=0;c<w;c++){ const ch=rows[r][c]; if(ch==='.') continue; x.fillStyle=pal[ch]||'#fff'; x.fillRect(Math.round(22-w*sc/2)+c*sc,Math.round(22-n*sc/2)+r*sc,sc,sc); }
-  $('hitname').textContent=label; clearTimeout(hitT); hitT=setTimeout(()=>{ x.clearRect(0,0,44,44); $('hitname').textContent=''; },1800); }
+  $('hitname').textContent=label; const hc=$('hit'); hc.classList.remove('go'); void hc.offsetWidth; hc.classList.add('go'); clearTimeout(hitT); hitT=setTimeout(()=>{ x.clearRect(0,0,44,44); $('hitname').textContent=''; hc.classList.remove('go'); },1800); }
 function banner(t,sub,dur){ const b=$('banner'); b.innerHTML=''; b.append(t); if(sub){ const s=document.createElement('small'); s.textContent=sub; b.append(s); } b.classList.add('show'); bannerT=dur; }
 function hud(){ $('s1').textContent=P[0]?P[0].score:0; if(P[1]) $('s2').textContent=P[1].score; $('lvl').textContent=G?G.level:1; }
 
