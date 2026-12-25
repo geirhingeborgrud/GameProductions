@@ -35,6 +35,10 @@ html,body{height:100%;background:var(--night);color:var(--paper);font-family:var
 #papers.low b,#kr b{color:var(--post)}
 #pause{pointer-events:auto;border:0;background:rgba(27,34,48,.86);color:var(--paper);border-radius:10px;width:44px;font:800 16px var(--font-body);cursor:pointer}
 button:focus-visible{outline:3px solid var(--post);outline-offset:2px}
+#bikebox{position:absolute;right:18px;top:96px;width:132px;z-index:2;background:rgba(246,239,220,.92);border:2px solid #1b2230;border-radius:8px;padding:3px 3px 2px;pointer-events:none;box-shadow:0 3px 0 rgba(27,34,48,.35)}
+#bikebox canvas{display:block;width:100%;height:auto}
+#bikebox small{display:block;text-align:center;font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#1b2230;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (orientation:landscape) and (max-height:520px){#bikebox{width:96px;top:70px}}
 #prog{position:absolute;right:6px;top:74px;bottom:190px;width:6px;border-radius:3px;background:rgba(27,34,48,.5);z-index:2;overflow:hidden}
 #prog i{position:absolute;left:0;right:0;bottom:0;background:var(--post);border-radius:3px}
 /* styresirkel */
@@ -108,6 +112,7 @@ body.wide #keys{display:flex;position:absolute;left:50%;bottom:12px;transform:tr
     <button id="pause" type="button" aria-label="Pause">II</button>
   </div>
   <div id="prog"><i id="progi"></i></div>
+  <div id="bikebox" aria-hidden="true"><canvas id="bikecv" width="264" height="176"></canvas><small id="bikelbl"></small></div>
   <div id="keys"><span><kbd>← →</kbd>styr</span><span><kbd>↑ ↓</kbd>fart og brems</span><span><kbd>Mellomrom</kbd>kast avis</span><span><kbd>P</kbd>pause</span></div>
   <div id="stick" aria-label="Styrefelt"><span class="u">▲</span><span class="d">▼</span><span class="l">◀</span><span class="r">▶</span><div id="knob"></div></div>
   <button id="throw" type="button">KAST<small id="tside">▶</small></button>
@@ -351,10 +356,10 @@ const RB={}; (function(){
 })();
 const BIKES=[['Bestefars sykkel',0x9a3b2e],['Terrengsykkel',0x2f6fb0],['Landeveisracer',0xff6a1a],['Proffsykkel',0x1b2230]];
 function bikeTier(){ const n=U.tyre+U.brake+U.bag+U.helm; return n>=9?3:n>=5?2:n>=2?1:0; }
-const bikeName=()=>U.apache?'Apache-sykkel':BIKES[bikeTier()][0];
-function applyBike(){ const ap=!!U.apache; RB.frameMat.color.setHex(ap?0xffb000:BIKES[bikeTier()][1]); RB.std.visible=!ap; RB.chop.visible=ap; RB.hy=ap?1.4:1.08; RB.hz=ap?-.3:-.42;
+const bikeName=()=>({apache:'Apache-sykkel',gravel:'Gravel Bike',recum:'Liggesykkel'}[U.model]||BIKES[bikeTier()][0]);
+function applyBike(){ const ap=U.model==='apache'; RB.frameMat.color.setHex(ap?0xc8281e:U.model==='gravel'?0x6f8f3a:U.model==='recum'?0x2a3566:BIKES[bikeTier()][1]); RB.std.visible=!ap; RB.chop.visible=ap; RB.hy=ap?1.4:1.08; RB.hz=ap?-.3:-.42;
   RB.bell.visible=!!U.bell; RB.mirror.visible=!!U.mirror; RB.fox.visible=!!U.fox; for(const r of RB.refl) r.visible=!!U.refl;
-  RB.bell.position.set(0,RB.hy,RB.hz); RB.mirror.position.set(0,RB.hy,RB.hz); }
+  RB.bell.position.set(0,RB.hy,RB.hz); RB.mirror.position.set(0,RB.hy,RB.hz); bikeBox(); }
 function ik(root,end,l1,l2,bend){ v1.subVectors(end,root); let d=v1.length(); const dm=l1+l2-.001; if(d>dm){ v1.multiplyScalar(dm/d); d=dm; end=v2.copy(root).add(v1).clone(); }
   const a=(l1*l1-l2*l2+d*d)/(2*d), hgt=Math.sqrt(Math.max(0,l1*l1-a*a)); const n=v1.clone().normalize(); const perp=bend.clone().addScaledVector(n,-bend.dot(n)).normalize();
   return root.clone().addScaledVector(n,a).addScaledVector(perp,hgt); }
@@ -401,7 +406,7 @@ function applyChar(){ const al=CH===2; MT.skin.color.setHex(al?0x7fd65a:0xf0c39a
 
 /* ---------- spilltilstand ---------- */
 let mode='intro', Gm=null, best=0, soundOn=true, last=0, shake=0, tG=0, jx=0, jy=0;
-const U={tyre:0,brake:0,bag:0,helm:0,arm:0,bell:0,mirror:0,fox:0,refl:0,apache:0};
+const U={tyre:0,brake:0,bag:0,helm:0,arm:0,bell:0,mirror:0,fox:0,refl:0,apache:0,gravel:0,recum:0,model:'std'};
 try{best=+localStorage.getItem('avisruta-best')||0}catch(e){}
 function genRound(round,attract){
   scene.remove(world); world=new T.Group(); scene.add(world);
@@ -440,7 +445,7 @@ function genRound(round,attract){
   return {houses,obs,endS,speed,subs:houses.filter(h=>h.sub).length};
 }
 const cap=()=>14+U.bag*2, maxLives=()=>3+U.helm;
-function newGame(){ Object.assign(U,{tyre:0,brake:0,bag:0,helm:0,arm:0,bell:0,mirror:0,fox:0,refl:0,apache:0}); Gm={round:1,score:0,lives:3,totalDel:0,kr:0,perfects:0,sweets:0}; startRound(); }
+function newGame(){ Object.assign(U,{tyre:0,brake:0,bag:0,helm:0,arm:0,bell:0,mirror:0,fox:0,refl:0,apache:0,gravel:0,recum:0,model:'std'}); Gm={round:1,score:0,lives:3,totalDel:0,kr:0,perfects:0,sweets:0}; startRound(); }
 function startRound(){
   Object.assign(Gm,genRound(Gm.round),{dist:0,bx:.9,lean:0,papers:cap(),inv:0,fly:[],del:0,perf:0,bonus:0,streak:0,kx:0,ky:0,v:0,krRound:0});
   Gm.vx=0; applyBike(); applyTheme(Gm.round); hud();
@@ -503,6 +508,7 @@ function update(dt){
     if(Math.abs(o.x-g.bx)<o.w*.43+.25&&Math.abs(o.s-g.dist)<o.h*.43+.6){
       if(o.type==='bundle'){ o.gone=true; o.m.visible=false; g.papers=Math.min(cap()+4,g.papers+6); sfx.pick(); pop(o.x,1.6,o.s,'+6 aviser','#ffd23f'); hud(); }
       else if(o.type==='bonus'){ o.gone=true; o.m.visible=false; const pts=U.refl?400:200; g.score+=pts; g.kr+=10; g.krRound+=10; g.bonus++; sfx.bonus(); buzz(15); pop(o.x,1.8,o.s,'Bonus +'+pts,'#ffd23f'); hud(); }
+      else if(o.type==='hole'&&U.gravel||U.recum&&(o.type==='kite'||o.kind==='owl')){ }
       else if(g.inv<=0&&!o.knock){ crash(o); if(mode!=='play') return; } }
   }
   if(g.dist>g.endS) finishRound();
@@ -587,6 +593,39 @@ function editor(c,x,y,t,o){ return fig(c,x,y,Object.assign({h:112,skin:'#e9b58e'
     c.fillStyle='#1b2230'; c.fillRect(g.hx-g.hw*1.02,g.hy-.36*u,g.hw*2.04,.1*u); c.fillStyle=lg(c,0,g.hy-.4*u,0,g.hy-.05*u,'#3fae72','#1f6f48'); c.beginPath(); c.ellipse(g.hx+g.d*.1*u,g.hy-.24*u,g.hw*1.3,.2*u,g.d*-.05,0,7); c.fill(); c.fillStyle='rgba(255,255,255,.3)'; c.beginPath(); c.ellipse(g.hx-.15*u,g.hy-.3*u,.3*u,.05*u,0,0,7); c.fill();
     c.strokeStyle='#3a3f4a'; c.lineWidth=.045*u; for(const s of [-1,1]){ c.beginPath(); c.arc(g.hx+s*.19*u+g.ex,g.ey,.15*u,0,7); c.stroke(); } c.beginPath(); c.moveTo(g.hx-.04*u+g.ex,g.ey); c.lineTo(g.hx+.04*u+g.ex,g.ey); c.stroke();
     c.fillStyle=lg(c,0,g.my-.2*u,0,g.my,'#b9bec6','#7d838c'); c.beginPath(); c.ellipse(g.hx-.14*u+g.ex,g.my-.12*u,.2*u,.085*u,.25,0,7); c.ellipse(g.hx+.14*u+g.ex,g.my-.12*u,.2*u,.085*u,-.25,0,7); c.fill(); }},o)); }
+/* sykkelen i boksen oppe til høyre: tegnet i detalj, med utstyret du har kjøpt */
+function bikeBox(){ const cv=$('bikecv'); if(!cv) return; const c=cv.getContext('2d'), m=U.model; c.setTransform(2.2,0,0,2.2,0,0); c.clearRect(0,0,120,80); c.lineCap='round'; c.lineJoin='round'; $('bikelbl').textContent=bikeName();
+  const chrome='#c9ced6', dkc='#1b2230', L=(w,col,...p)=>{ c.strokeStyle=col; c.lineWidth=w; c.beginPath(); c.moveTo(p[0],p[1]); for(let i=2;i<p.length;i+=2) c.lineTo(p[i],p[i+1]); c.stroke(); };
+  const wheel=(x,y,r,tan)=>{ c.strokeStyle='#16181d'; c.lineWidth=2.6; c.beginPath(); c.arc(x,y,r,0,7); c.stroke(); if(tan){ c.strokeStyle='#c9a26a'; c.lineWidth=1; c.beginPath(); c.arc(x,y,r-1.6,0,7); c.stroke(); }
+    c.strokeStyle=chrome; c.lineWidth=.8; c.beginPath(); c.arc(x,y,r-2.6,0,7); c.stroke(); c.strokeStyle='#8a8f98'; c.lineWidth=.35; for(let a=0;a<14;a++){ const t=a*Math.PI/7; c.beginPath(); c.moveTo(x,y); c.lineTo(x+Math.cos(t)*(r-2.6),y+Math.sin(t)*(r-2.6)); c.stroke(); }
+    c.fillStyle=chrome; c.beginPath(); c.arc(x,y,1.5,0,7); c.fill(); if(U.refl){ c.fillStyle='#ff6a1a'; for(const t of [.6,2.7,4.8]){ c.save(); c.translate(x+Math.cos(t)*r*.55,y+Math.sin(t)*r*.55); c.rotate(t); c.fillRect(-2.2,-.9,4.4,1.8); c.restore(); } } };
+  const crank=(x,y,r)=>{ c.fillStyle=chrome; c.beginPath(); c.arc(x,y,r,0,7); c.fill(); c.fillStyle='#8a8f98'; c.beginPath(); c.arc(x,y,r-1.4,0,7); c.fill(); L(1.3,dkc,x,y,x+4,y+6); c.fillStyle=dkc; c.fillRect(x+2,y+5.4,5,1.6); };
+  const bell=(x,y)=>{ if(!U.bell) return; c.fillStyle=chrome; c.beginPath(); c.arc(x,y,2.4,0,7); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(x-.7,y-.7,.8,0,7); c.fill(); };
+  const mirror=(x,y,dx,dy)=>{ if(!U.mirror) return; L(.7,chrome,x,y,x+dx,y+dy); c.fillStyle='#dfe9f5'; c.strokeStyle='#3a4660'; c.lineWidth=.7; c.fillRect(x+dx-4,y+dy-3,8,5); c.strokeRect(x+dx-4,y+dy-3,8,5); };
+  const fox=(x,y)=>{ if(!U.fox) return; L(.8,chrome,x,y,x-5,y-30); c.fillStyle='#e0661c'; c.beginPath(); c.ellipse(x-10,y-27,7,3,-.5,0,7); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(x-15.5,y-24,2.2,0,7); c.fill(); };
+  const bag=(x,y)=>{ if(!U.bag) return; c.fillStyle='#e9dfc4'; c.strokeStyle='#8a7a54'; c.lineWidth=.7; c.fillRect(x,y,11,9+U.bag); c.strokeRect(x,y,11,9+U.bag); c.fillStyle='#f6efdc'; c.fillRect(x+1,y-2,9,2); };
+  c.fillStyle='rgba(27,34,48,.16)'; c.beginPath(); c.ellipse(60,76,46,2.6,0,0,7); c.fill();
+  if(m==='recum'){ const fc='#2a3566', gr='#9bd42a'; wheel(26,56,18); wheel(84,62,12); c.globalAlpha=.55; wheel(74,60,12); c.globalAlpha=1;
+    L(3,fc,26,56,52,62,84,62,106,46); L(2,gr,30,50,44,60,36,66,26,56); L(2,gr,84,62,80,52,70,56); crank(106,46,4.5);
+    c.fillStyle='#16181d'; c.beginPath(); c.moveTo(40,60); c.lineTo(60,58); c.lineTo(62,62); c.lineTo(42,65); c.closePath(); c.fill(); c.beginPath(); c.moveTo(42,62); c.lineTo(30,26); c.lineTo(36,24); c.lineTo(48,58); c.closePath(); c.fill(); c.fillStyle='#3a3f4a'; c.fillRect(30,22,8,6);
+    L(1.4,dkc,70,56,72,40); L(2,dkc,71,39,74,36); bell(72,42); mirror(72,40,6,-12); fox(26,50); bag(12,34); L(.6,dkc,90,62,104,48); }
+  else if(m==='apache'){ const fc='#c8281e'; c.translate(5,11); c.scale(.86,.86); wheel(30,58,17); wheel(94,58,17);
+    c.strokeStyle=chrome; c.lineWidth=2; c.beginPath(); c.arc(30,58,20,Math.PI*1.02,Math.PI*1.95); c.stroke(); c.beginPath(); c.arc(94,58,20,Math.PI*1.15,Math.PI*1.9); c.stroke();
+    L(2.4,dk(fc,-.35),30,58,52,58,46,34,30,58); L(2.4,fc,30,58,52,58,46,34,30,58); L(2.4,fc,46,34,62,30,80,34,52,58); L(2.2,fc,46,34,80,40); L(2,chrome,80,34,94,58); L(1.6,chrome,82,36,96,58);
+    L(1.4,chrome,30,58,33,16,38,16,36,36); L(1.4,chrome,46,34,46,30); c.fillStyle='#16181d'; c.beginPath(); c.moveTo(34,30); c.quadraticCurveTo(34,18,39,18); c.lineTo(42,28); c.lineTo(62,28); c.quadraticCurveTo(66,31,60,33); c.lineTo(36,33); c.closePath(); c.fill();
+    c.fillStyle=chrome; c.beginPath(); c.moveTo(36,54); c.lineTo(60,52); c.quadraticCurveTo(64,58,58,62); c.lineTo(48,61); c.lineTo(36,58); c.closePath(); c.fill(); crank(53,58,4.6);
+    L(1.6,chrome,80,34,79,26,74,14,70,13); L(1.6,chrome,79,26,84,13,80,12); L(2.6,dkc,70,13,65,14); L(2.6,dkc,80,12,76,13); c.fillStyle='#3a3f4a'; c.fillRect(60,28,9,2.4); L(1,dkc,66,28,69,23); c.fillStyle=dkc; c.fillRect(77,22,6,6); c.fillStyle='#ffe9a0'; c.fillRect(82,23,1.6,4);
+    c.fillStyle='#d8282a'; c.fillRect(9,56,3,4); bell(76,17); mirror(72,13,-8,-9); if(U.mirror) mirror(84,13,10,-12); fox(32,18); bag(14,38); }
+  else { const g=m==='gravel', fc=g?'#6f8f3a':'#'+RB.frameMat.color.getHexString(), r=g?19:18; wheel(28,56,r,g); wheel(92,56,r,g);
+    if(!g){ c.strokeStyle='#5a6070'; c.lineWidth=1.4; c.beginPath(); c.arc(28,56,21,Math.PI*1.05,Math.PI*1.9); c.stroke(); c.beginPath(); c.arc(92,56,21,Math.PI*1.2,Math.PI*1.85); c.stroke(); }
+    const fr=()=>{ c.beginPath(); c.moveTo(28,56); c.lineTo(52,56); c.lineTo(45,28); c.lineTo(28,56); c.moveTo(52,56); c.lineTo(80,g?27:29); c.lineTo(45,28); c.stroke(); }; c.strokeStyle=dk(fc,-.4); c.lineWidth=g?4:3.4; fr(); c.strokeStyle=fc; c.lineWidth=g?2.8:2.2; fr();
+    L(2,g?fc:chrome,80,g?27:29,92,56); L(1.6,chrome,45,28,43,g?18:21); c.fillStyle='#16181d'; c.beginPath(); c.ellipse(42,g?17:20,g?8:7,g?1.6:2.6,-.08,0,7); c.fill();
+    if(g){ L(1.6,dkc,80,27,81,20,86,19); c.strokeStyle=dkc; c.lineWidth=1.8; c.beginPath(); c.moveTo(86,19); c.quadraticCurveTo(93,19,91,25); c.quadraticCurveTo(89,30,84,28); c.stroke(); c.fillStyle='#16181d'; c.fillRect(54,38,4,9); c.fillStyle='#e8e8e8'; c.fillRect(54.6,40,2.8,4); L(.8,'#ff7a1a',50,46,74,31); }
+    else { L(1.6,chrome,80,29,79,20); L(1.8,chrome,79,20,72,18); L(2.6,dkc,72,18,68,18.5); c.fillStyle=dkc; c.fillRect(81,24,5,5); c.fillStyle='#ffe9a0'; c.fillRect(85.4,25,1.4,3); L(1,chrome,28,56,24,36,40,34); c.fillStyle='#d8282a'; c.fillRect(6,54,3,4); }
+    L(.6,'#3a3f4a',52,53,28,54); crank(52,56,g?4:4.6); if(U.tyre){ c.strokeStyle='#16181d'; c.lineWidth=.6; for(const x of [28,92]) for(let a=0;a<24;a++){ const t=a*Math.PI/12; c.beginPath(); c.moveTo(x+Math.cos(t)*(r+1.2),56+Math.sin(t)*(r+1.2)); c.lineTo(x+Math.cos(t)*(r+2.4),56+Math.sin(t)*(r+2.4)); c.stroke(); } }
+    if(U.brake){ c.fillStyle='#d8282a'; c.fillRect(86,36,3,3); c.fillRect(33,37,3,3); }
+    bell(g?83:75,g?19:16.5); mirror(g?82:76,g?20:18,-7,-11); fox(26,36); bag(12,34); }
+}
 function bike2(c,bx,by,k){ const fc='#'+RB.frameMat.color.getHexString(); c.save(); c.translate(bx,by); c.scale(k,k); c.lineCap='round';
   c.fillStyle='rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0,15,36,4,0,0,7); c.fill();
   for(const x of [-22,22]){ c.strokeStyle='#16181d'; c.lineWidth=3.2; c.beginPath(); c.arc(x,0,14,0,7); c.stroke(); c.strokeStyle='#8a8f98'; c.lineWidth=.5; for(let a=0;a<8;a++){ c.beginPath(); c.moveTo(x,0); c.lineTo(x+Math.cos(a*.785)*13,Math.sin(a*.785)*13); c.stroke(); } c.fillStyle='#cfd3da'; c.beginPath(); c.arc(x,0,2,0,7); c.fill(); if(U.refl){ c.fillStyle='#ff6a1a'; c.fillRect(x-1,-10,2,5); c.fillRect(x-1,5,2,5); } }
@@ -742,14 +781,15 @@ function updTrain(dt){
 /* ---------- sykkelverksted ---------- */
 const SHOP=[['tyre','Dekk','Raskere styring fra side til side',3,[150,300,500]],['brake','Bremser','Du kan sakke farten mer med ▼',3,[150,300,500]],['bag','Avisveske','To ekstra aviser per nivå',3,[150,300,500]],['helm','Hjelm','Ett ekstra liv per nivå',2,[150,300]],
   ['bell','Ringeklokke','Hundene blir stående på fortauet',1,[100]],['mirror','Speil','50 % mer tips for hver levering',1,[150]],['fox','Revehale','20 stilpoeng ekstra per levering',1,[200]],['refl','Eikereflekser','Bonusstjernene gir dobbelt',1,[250]],
-  ['apache','Apache-sykkel','Høyt styre og langt sete. Alle leveringer gir 50 % mer poeng',1,[600]]];
+  ['apache','Apache-sykkel','Høyt styre og langt sete. Alle leveringer gir 50 % mer poeng',1,[600]],
+  ['gravel','Gravel Bike','Brede dekk: du ruller rett over veihull',1,[400]],['recum','Liggesykkel','Så lav at drager og ugler flyr over deg',1,[500]]];
 const hasAll=()=>U.bell&&U.mirror&&U.fox&&U.refl;
 function openShop(){ mode='shop'; const g=Gm; $('shopKr').textContent=g.kr+' kr i tips'; $('bikeName').textContent=bikeName();
   const box=$('items'); box.innerHTML='';
   for(const [k,name,desc,max,pr] of SHOP){ const price=l=>pr[l], locked=k==='apache'&&!hasAll(); const d=document.createElement('div'); d.className='item'; const lv=U[k];
     d.innerHTML=`<b>${name}</b><span>${locked?'Krever ringeklokke, speil, revehale og eikereflekser':desc}</span><div class="lv">${'<i class="on"></i>'.repeat(lv)}${'<i></i>'.repeat(max-lv)}</div>`;
     const b=document.createElement('button'); b.type='button'; if(lv>=max){ b.textContent=max===1?'Kjøpt':'Maks'; b.disabled=true; } else { b.textContent=locked?'Låst':price(lv)+' kr'; b.disabled=locked||g.kr<price(lv);
-      b.addEventListener('click',()=>{ if(g.kr<price(lv)) return; g.kr-=price(lv); U[k]++; if(k==='helm') g.lives=Math.min(maxLives(),g.lives+1); (k==='bell'?sfx.bell:sfx.pick)(); applyBike(); hud(); openShop(); }); }
+      b.addEventListener('click',()=>{ if(g.kr<price(lv)) return; g.kr-=price(lv); U[k]++; if(k==='apache'||k==='gravel'||k==='recum') U.model=k; if(k==='helm') g.lives=Math.min(maxLives(),g.lives+1); (k==='bell'?sfx.bell:sfx.pick)(); applyBike(); hud(); openShop(); }); }
     d.appendChild(b); box.appendChild(d); }
   $('armNote').textContent='Kastarm: nivå '+U.arm+' av 5. Den trenes i kasttreningen mellom rundene.'; show('shop'); }
 
