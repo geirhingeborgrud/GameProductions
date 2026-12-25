@@ -75,6 +75,12 @@ button:focus-visible{outline:3px solid var(--post);outline-offset:2px}
 .chars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .chars button{border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:8px;font:800 15px var(--font-body,system-ui);padding:9px 4px;cursor:pointer}
 .chars button.sel{background:var(--ink);color:var(--paper)}
+#place{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);min-width:240px;max-width:86%;padding:16px 26px 18px;text-align:center;background:rgba(246,239,220,.96);border:3px solid #1b2230;border-radius:14px;box-shadow:0 6px 0 rgba(27,34,48,.4);color:#1b2230;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;z-index:4}
+#place.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#place small{display:block;font:800 12px var(--font-body,system-ui);letter-spacing:.16em;text-transform:uppercase;color:#a8322b}
+#place b{display:block;font:400 40px/1.05 var(--font-display,system-ui);margin:4px 0 2px}
+#place span{display:block;font:700 13px var(--font-body,system-ui);letter-spacing:.06em}
+@media (prefers-reduced-motion:reduce){#place{transition:none}}
 #wx{position:absolute;left:0;right:0;top:64px;text-align:center;font:800 13px var(--font-body,system-ui);letter-spacing:.12em;text-transform:uppercase;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity .4s;z-index:3}
 #wx.show{opacity:1}
 .btn.alt{background:var(--fire);box-shadow:0 4px 0 #9c3a06}
@@ -118,6 +124,7 @@ body.wide #keys{display:flex;position:absolute;left:50%;bottom:12px;transform:tr
   <button id="throw" type="button">KAST<small id="tside">▶</small></button>
 
   <div id="wx"></div>
+  <div id="place" aria-live="polite"><small id="placeR"></small><b id="placeN"></b><span id="placeT"></span></div>
   <div class="overlay show" id="menu"><div class="card tilt">
     <div class="rule"><span>Morgenutgaven</span><span>Kvernbitt Kraft</span></div>
     <h1 class="logo"><svg viewBox="0 0 320 150" role="img" aria-label="Avisruta" style="font-family:var(--font-display)"><defs><radialGradient id="lg-tyre" cx=".5" cy=".5" r=".5"><stop offset=".78" stop-color="#3a3f4a"/><stop offset=".86" stop-color="#16181d"/><stop offset=".95" stop-color="#2c313b"/><stop offset="1" stop-color="#0c0e12"/></radialGradient><linearGradient id="lg-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".5" stop-color="#8a9098"/><stop offset="1" stop-color="#e2e6ea"/></linearGradient><linearGradient id="lg-roll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf2"/><stop offset=".45" stop-color="#f6efdc"/><stop offset="1" stop-color="#b9ad8c"/></linearGradient><linearGradient id="lg-band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0584a"/><stop offset="1" stop-color="#7a1f1a"/></linearGradient><linearGradient id="lg-mbx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#b8860b"/></linearGradient><linearGradient id="lg-ttl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0584a"/><stop offset="1" stop-color="#8a1f18"/></linearGradient><filter id="lg-sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-opacity=".35"/></filter></defs><ellipse cx="160" cy="132" rx="140" ry="8" fill="rgba(27,34,48,.18)"/><g filter="url(#lg-sh)"><circle cx="62" cy="80" r="50" fill="url(#lg-tyre)"/><circle cx="62" cy="80" r="50" fill="none" stroke="#0c0e12" stroke-width="1"/><circle cx="62" cy="80" r="41" fill="#f6efdc" opacity=".25"/><circle cx="62" cy="80" r="41.5" fill="none" stroke="url(#lg-rim)" stroke-width="3.4"/><line x1="62" y1="80" x2="103.0" y2="80.0" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="101.6" y2="90.6" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="97.5" y2="100.5" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="91.0" y2="109.0" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="82.5" y2="115.5" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="72.6" y2="119.6" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="62.0" y2="121.0" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="51.4" y2="119.6" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="41.5" y2="115.5" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="33.0" y2="109.0" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="26.5" y2="100.5" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="22.4" y2="90.6" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="21.0" y2="80.0" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="22.4" y2="69.4" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="26.5" y2="59.5" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="33.0" y2="51.0" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="41.5" y2="44.5" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="51.4" y2="40.4" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="62.0" y2="39.0" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="72.6" y2="40.4" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="82.5" y2="44.5" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="91.0" y2="51.0" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="97.5" y2="59.5" stroke="#aab0ba" stroke-width=".8"/><line x1="62" y1="80" x2="101.6" y2="69.4" stroke="#aab0ba" stroke-width=".8"/><rect x="59.5" y="46" width="5" height="12" rx="1.5" fill="#ff6a1a" stroke="#9c3a06" stroke-width=".6"/><rect x="59.5" y="102" width="5" height="12" rx="1.5" fill="#ff6a1a" stroke="#9c3a06" stroke-width=".6"/><circle cx="62" cy="80" r="6" fill="url(#lg-rim)" stroke="#5a6068" stroke-width=".8"/><circle cx="60.5" cy="78.5" r="1.6" fill="#fff"/><path d="M20 34 A50 50 0 0 1 96 44" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2.2" stroke-linecap="round"/></g><g filter="url(#lg-sh)"><rect x="262" y="78" width="7" height="56" fill="#5b5148"/><rect x="262" y="78" width="2.2" height="56" fill="#7a6f64"/><path d="M240 80 V56 A14 14 0 0 1 254 42 H292 V80 Z" fill="url(#lg-mbx)" stroke="#7a5a08" stroke-width="1.2"/><path d="M240 80 V56 A14 14 0 0 1 268 56 V80 Z" fill="#e8b92a" stroke="#7a5a08" stroke-width="1.2"/><rect x="246" y="60" width="16" height="3" rx="1" fill="#1b2230"/><path d="M256 44 H290" stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-linecap="round"/><rect x="286" y="30" width="2.6" height="26" fill="#8a1f18"/><path d="M288.6 30 h13 l-4 5 l4 5 h-13 z" fill="#d9340b" stroke="#8a1f18" stroke-width=".6"/></g><g transform="translate(166 62) rotate(-14)" filter="url(#lg-sh)"><rect x="-70" y="-15" width="140" height="30" rx="14" fill="url(#lg-roll)" stroke="#8a7a54" stroke-width="1"/><ellipse cx="68" cy="0" rx="6" ry="14.5" fill="#e9dfc4" stroke="#8a7a54" stroke-width="1"/><path d="M68 -9 a4 9 0 1 1 -.1 0 M68 -5 a2.2 5 0 1 1 -.1 0" fill="none" stroke="#8a7a54" stroke-width=".8"/><rect x="-58" y="-9.0" width="60" height="1.1" fill="#8a8478"/><rect x="-56" y="-5.8" width="73" height="1.1" fill="#8a8478"/><rect x="-54" y="-2.6" width="86" height="1.1" fill="#8a8478"/><rect x="-57" y="0.6" width="99" height="1.1" fill="#8a8478"/><rect x="-55" y="3.8" width="72" height="1.1" fill="#8a8478"/><rect x="-58" y="7.0" width="85" height="1.1" fill="#8a8478"/><rect x="-58" y="-12" width="46" height="2.6" fill="#1b2230"/><rect x="6" y="-15.5" width="15" height="31" fill="url(#lg-band)"/><rect x="6" y="-15.5" width="15" height="4" fill="rgba(255,255,255,.3)"/><path d="M-62 -11 H56" stroke="rgba(255,255,255,.8)" stroke-width="1.6" stroke-linecap="round"/></g><text x="160" y="124" text-anchor="middle" font-size="40" fill="#1b2230" stroke="#1b2230" stroke-width="7" stroke-linejoin="round">AVISRUTA</text><text x="160" y="124" text-anchor="middle" font-size="40" fill="#f6efdc" stroke="#f6efdc" stroke-width="3.4" stroke-linejoin="round">AVISRUTA</text><text x="160" y="124" text-anchor="middle" font-size="40" fill="url(#lg-ttl)">AVISRUTA</text><path d="M62 100 H258" stroke="rgba(255,255,255,.35)" stroke-width="1.4"/><text x="160" y="143" text-anchor="middle" font-size="8.5" letter-spacing="2.4" fill="#1b2230" style="font-family:var(--font-body,system-ui);font-weight:800">SØRBRÅTENTIDENDE · MORGENUTGAVEN</text></svg></h1>
@@ -310,6 +317,11 @@ function angryM(){ const g=new T.Group(); M(G.box,MA.robe,g,.5,.95,.34,0,1.2,0);
   g.userData.legs=[]; for(const s of [-1,1]){ const p=new T.Group(); p.position.set(s*.13,.75,0); M(G.box,MA.skin,p,.12,.7,.12,0,-.35,0); M(G.box,MA.slip,p,.14,.08,.3,0,-.72,-.06); g.add(p); g.userData.legs.push(p); }
   g.userData.arms=[]; for(const s of [-1,1]){ const p=new T.Group(); p.position.set(s*.32,1.6,0); M(G.box,MA.robe,p,.13,.6,.13,0,.3,0); M(G.sph,MA.skin,p,.08,.08,.08,0,.64,0); g.add(p); g.userData.arms.push(p); p.rotation.z=-s*.4; }
   const np=new T.Group(); np.position.set(.32,2.3,0); M(G.box,MT.paper,np,.3,.08,.2,0,0,0); g.add(np); return g; }
+function spyM(){ const g=new T.Group(), coat=L(0xb49a6a), coatD=L(0x8a744c), hat=L(0x2a2a30), blk=L(0x111114); M(G.box,coat,g,.52,1.0,.34,0,1.2,0); M(G.box,coatD,g,.54,.08,.36,0,1.12,0); M(G.box,coatD,g,.2,.3,.05,0,1.52,-.18,false);
+  M(G.sph,MA.skin,g,.17,.19,.17,0,1.9,0); M(G.box,blk,g,.3,.07,.05,0,1.93,-.15,false); M(G.box,hat,g,.52,.04,.52,0,2.04,0); M(G.box,hat,g,.3,.16,.3,0,2.13,0); M(G.box,L(0x8a1a1a),g,.31,.04,.31,0,2.07,0,false);
+  g.userData.legs=[]; for(const s of [-1,1]){ const p=new T.Group(); p.position.set(s*.13,.75,0); M(G.box,hat,p,.13,.7,.13,0,-.35,0); M(G.box,blk,p,.15,.08,.3,0,-.72,-.06); g.add(p); g.userData.legs.push(p); }
+  g.userData.arms=[]; for(const s of [-1,1]){ const p=new T.Group(); p.position.set(s*.32,1.6,0); M(G.box,coat,p,.13,.6,.13,0,-.3,0); M(G.sph,blk,p,.08,.08,.08,0,-.64,0); g.add(p); g.userData.arms.push(p); }
+  M(G.box,blk,g.userData.arms[1],.3,.22,.08,0,-.8,0); g.userData.tail=new T.Group(); return g; }
 function obsMesh(o){ let g;
   if(o.type==='parked'||o.type==='car') g=car(o.col,o.type==='car');
   else if(o.type==='cone'){ g=new T.Group(); M(G.box,MT.dark,g,.5,.06,.5,0,.03,0); M(G.cone,MT.cone,g,.2,.75,.2,0,.42,0); M(G.cyl,MT.white,g,.125,.12,.125,0,.42,0,false); }
@@ -317,7 +329,7 @@ function obsMesh(o){ let g;
   else if(o.type==='bundle'){ g=new T.Group(); const b=new T.Group(); b.position.y=.7; M(G.box,MT.paper,b,.7,.4,.5,0,0,0); M(G.box,MT.band,b,.72,.42,.1,0,0,0,false); M(G.box,MT.band,b,.1,.42,.52,0,0,0,false); g.add(b); g.userData.b=b;
     const r=M(G.ring,MT.mark,g,1.5,1.5,1,0,.06,0,false); r.rotation.x=Math.PI/2; }
   else if(o.type==='bonus'){ g=new T.Group(); const b=new T.Group(); b.position.y=.9; M(G.oct,MT.mark,b,1.5,2.1,1.5,0,0,0,false); M(G.oct,MT.markD,b,.8,1.1,.8,0,0,0,false); g.add(b); g.userData.b=b; }
-  else if(o.type==='moose') g=mooseM(); else if(o.type==='camel') g=o.bear?bearM():({owl:owlM,fox:foxM,horse:horseM,cart:cartM}[o.kind]||camelM)(); else if(o.type==='kite') g=kiteM(); else if(o.type==='angry') g=angryM();
+  else if(o.type==='moose') g=mooseM(); else if(o.type==='camel') g=o.bear?bearM():({owl:owlM,fox:foxM,horse:horseM,cart:cartM}[o.kind]||camelM)(); else if(o.type==='kite') g=kiteM(); else if(o.spy) g=spyM(); else if(o.type==='angry') g=angryM();
   else g=dogM();
   g.position.set(o.x,0,-o.s); if(o.type==='dog'||o.type==='moose'||o.type==='angry') g.rotation.y=o.dir>0?-Math.PI/2:Math.PI/2; if(o.type==='camel') g.rotation.y=Math.PI; if(o.type==='dog') g.visible=false; world.add(g); o.m=g; }
 
@@ -377,14 +389,14 @@ function poseRider(dt,speed){
 
 /* ---------- vær og stemning per runde ---------- */
 const THEMES=[
-  {n:'Formiddag',sky:0xbfe3f7,hemi:.62,sun:.72,sunC:0xfff1d6,sunP:[-20,32],grass:0xffffff,leaf:0x3f7446,leaf2:0x5a9a52,spruce:0x2f5d3a,fog:[48,104]},
+  {n:'Formiddag',p:'Årnes',sky:0xbfe3f7,hemi:.62,sun:.72,sunC:0xfff1d6,sunP:[-20,32],grass:0xffffff,leaf:0x3f7446,leaf2:0x5a9a52,spruce:0x2f5d3a,fog:[48,104]},
   {n:'Morgenstemning',sky:0xffd2b0,hemi:.5,sun:.8,sunC:0xffb878,sunP:[-34,11],grass:0xf0dcb8,leaf:0x4a7a46,leaf2:0x7aa052,spruce:0x2f5d3a,fog:[30,95]},
   {n:'Kveldsstemning',night:1,sky:0x2e2a58,hemi:.38,sun:.4,sunC:0xff8a5a,sunP:[30,9],grass:0x8a88b8,leaf:0x2a4a40,leaf2:0x35584a,spruce:0x1f3f30,fog:[36,96]},
-  {n:'Regnvær',sky:0x7c8894,hemi:.5,sun:.2,sunC:0xcfd8e0,sunP:[-20,32],grass:0xa8b8a8,leaf:0x35603f,leaf2:0x487a4c,spruce:0x2a5236,fog:[26,84],fx:'rain'},
+  {n:'Regnvær',p:'Bergen',sky:0x7c8894,hemi:.5,sun:.2,sunC:0xcfd8e0,sunP:[-20,32],grass:0xa8b8a8,leaf:0x35603f,leaf2:0x487a4c,spruce:0x2a5236,fog:[26,84],fx:'rain'},
   {n:'Høst',sky:0xdbe4e8,hemi:.6,sun:.7,sunC:0xffe0b0,sunP:[-26,20],grass:0xe6c878,leaf:0xd9702a,leaf2:0xe8b43a,spruce:0x3a5d36,fog:[44,104],fx:'leaves'},
-  {n:'Snø',sky:0xe2ecf4,hemi:.78,sun:.6,sunC:0xffffff,sunP:[-20,26],grass:0xffffff,snow:1,slip:1,leaf:0xe6eef4,leaf2:0xf6fafc,spruce:0x7fa090,fog:[44,104]},
-  {n:'Vindstorm',sky:0x8f9a92,hemi:.52,sun:.3,sunC:0xd8dcd0,sunP:[-20,30],grass:0xb8c4a0,leaf:0x4a6a40,leaf2:0x6a8a50,spruce:0x2f5236,fog:[30,90],fx:'wind',gust:1},
-  {n:'Snøvær',sky:0xc4d0da,hemi:.7,sun:.25,sunC:0xffffff,sunP:[-20,30],grass:0xffffff,snow:1,slip:1,leaf:0xe6eef4,leaf2:0xf6fafc,spruce:0x8faaa0,fog:[20,66],fx:'snow'}
+  {n:'Snø',p:'Svalbard',sky:0xe2ecf4,hemi:.78,sun:.6,sunC:0xffffff,sunP:[-20,26],grass:0xffffff,snow:1,slip:1,leaf:0xe6eef4,leaf2:0xf6fafc,spruce:0x7fa090,fog:[44,104]},
+  {n:'Vindstorm',p:'Andøya',sky:0x8f9a92,hemi:.52,sun:.3,sunC:0xd8dcd0,sunP:[-20,30],grass:0xb8c4a0,leaf:0x4a6a40,leaf2:0x6a8a50,spruce:0x2f5236,fog:[30,90],fx:'wind',gust:1},
+  {n:'Snøvær',p:'Pyramiden',spy:1,sky:0xc4d0da,hemi:.7,sun:.25,sunC:0xffffff,sunP:[-20,30],grass:0xffffff,snow:1,slip:1,leaf:0xe6eef4,leaf2:0xf6fafc,spruce:0x8faaa0,fog:[20,66],fx:'snow'}
 ];
 let TH=THEMES[0]; const ROOF0=[0x3a3f4a,0x6b2f28,0x4a4038];
 const PN=520, pGeo=new T.BufferGeometry(), pPos=new Float32Array(PN*3); for(let i=0;i<PN;i++){ pPos[i*3]=rnd(-16,16); pPos[i*3+1]=rnd(0,13); pPos[i*3+2]=rnd(-44,8); }
@@ -393,7 +405,7 @@ function applyTheme(round,quiet){ TH=THEMES[(round-1)%8]; scene.background.setHe
   grassMat.map=TH.snow?null:grassMap; grassMat.color.setHex(TH.grass); grassMat.needsUpdate=true; MT.leaf.color.setHex(TH.leaf); MT.leaf2.color.setHex(TH.leaf2); MT.spruce.color.setHex(TH.spruce); MT.hedge.color.setHex(TH.snow?0xdfe8ee:0x35633b);
   ROOFS.forEach((m,i)=>m.color.setHex(TH.snow?0xf2f6fa:ROOF0[i]));
   pts.visible=!!TH.fx; if(TH.fx){ const P={rain:[0xcfe0f0,.1,.7],snow:[0xffffff,.24,.95],leaves:[0xe0902a,.26,.95],wind:[0xb8a860,.22,.9]}[TH.fx]; pMat.color.setHex(P[0]); pMat.size=P[1]; pMat.opacity=P[2]; }
-  if(!quiet){ const w=$('wx'); w.textContent='Runde '+round+' · '+TH.n; w.classList.add('show'); setTimeout(()=>w.classList.remove('show'),2600); } }
+  if(!quiet){ const w=$('place'); $('placeR').textContent='Runde '+round; $('placeN').textContent=TH.p||TH.n; $('placeT').textContent=TH.p?TH.n:''; w.classList.add('show'); clearTimeout(w._t); w._t=setTimeout(()=>w.classList.remove('show'),2000); } }
 function updFx(dt,v){ if(!TH.fx) return; const f=TH.fx, vy=f==='rain'?-24:f==='snow'?-2.6:-1.6, vx=f==='leaves'?5:f==='wind'?17+Math.sin(tG*.9)*8:f==='snow'?1.2:-1.5;
   for(let i=0;i<PN;i++){ const k=i*3; pPos[k]+=(vx+(f==='snow'||f==='leaves'?Math.sin(tG*2+i)*1.5:0))*dt; pPos[k+1]+=(vy+(f==='wind'?Math.sin(tG*3+i)*2:0))*dt; pPos[k+2]+=v*dt;
     if(pPos[k+1]<0) pPos[k+1]+=13; if(pPos[k+1]>13) pPos[k+1]-=13; if(pPos[k]>16) pPos[k]-=32; if(pPos[k]<-16) pPos[k]+=32; if(pPos[k+2]>8) pPos[k+2]-=52; }
@@ -442,6 +454,7 @@ function genRound(round,attract){
       else if(r<.82){ const v=4+round*.5; o={type:'car',x:-1.4,s:s*(1+v/speed),w:1.7,h:4,vs:-v,col:pick(CARS)}; }
       else if(dogs>=2) o={type:'cone',x:rnd(-2,2),s,w:.5,h:.5};
       else { dogs++; const side=Math.random()<.5?-1:1; o={type:'dog',x:side*3.3,s,w:.9,h:.5,dir:-side,vx:0,sp:3.2+round*.3}; }
+      if(o&&TR.spy&&(o.type==='dog'||o.type==='angry')) o.spy=1;
       if(o){ obsMesh(o); obs.push(o); } const d=gap*rnd(.7,1.35); s+=d; since+=d; } }
   if(!attract) for(let s=74+rnd(0,20);s<endS-16;s+=rnd(34,56)){ const o={type:'bonus',x:rnd(-2,2),s,w:.9,h:.9}; obsMesh(o); obs.push(o); }
   return {houses,obs,endS,speed,subs:houses.filter(h=>h.sub).length};
@@ -463,7 +476,7 @@ function toss(){
   const dog=g.obs.find(o=>o.type==='dog'&&o.vx&&!o.safe&&!o.gone&&Math.abs(o.s-g.dist)<9);
   if(dog&&(U.snack>0||g.papers>0)){ const sn=U.snack>0; if(sn) U.snack--; else g.papers--; sfx.toss(); hud(); throwT=.3; throwSide=dog.x<g.bx?-1:1;
     const tx=-dog.dir*4.3, it=sn?M(G.box,MT.dogD,world,.22,.1,.12,tx,.08,-(dog.s+1),false):paperMesh(); if(!sn){ it.position.set(tx,.08,-(dog.s+1)); it.visible=true; it.userData.keep=g.dist+16; }
-    dog.safe=1; dog.vx=-dog.dir*5; dog.vs=g.v*.35; dog.m.rotation.y=dog.dir>0?Math.PI/2:-Math.PI/2; pop(dog.x,2,dog.s,sn?'Godbit!':'Hunden løper etter avisa!','#ffd23f'); KK.tone(520,.12,'tri',.06,780); return; }
+    dog.safe=1; dog.vx=-dog.dir*5; dog.vs=g.v*.35; dog.m.rotation.y=dog.dir>0?Math.PI/2:-Math.PI/2; pop(dog.x,2,dog.s,dog.spy?'Spionen stikker av med byttet!':sn?'Godbit!':'Hunden løper etter avisa!','#ffd23f'); KK.tone(520,.12,'tri',.06,780); return; }
   if(g.papers<=0){ sfx.empty(); pop(g.bx,1.8,g.dist,'Tomt!','#ffd23f'); return; }
   const side=aimSide(); g.papers--; sfx.toss(); hud(); throwT=.3; throwSide=side;
   g.fly.push({x:g.bx+side*.4,y:1.35,s:g.dist+.2,side,vy:3.3,vx:side*(10.5+U.arm*1.4),vs:g.v*.85,stage:0,m:paperMesh(),rot:0});
@@ -506,11 +519,11 @@ function update(dt){
   for(const o of g.obs){
     if(o.gone) continue;
     if(o.vs){ o.s+=o.vs*dt; o.m.position.z=-o.s; }
-    if(o.type==='dog'){ if(!o.vx&&!o.shy&&o.s-g.dist<16){ if(U.bell){ o.shy=1; sfx.bell(); pop(g.bx,2,g.dist+2,'Pling!','#fff'); } else { o.vx=o.dir*o.sp; o.s=g.dist-3.6; o.x=-o.dir*3.8; o.vs=g.v+2.6; o.m.visible=true; o.m.rotation.y=-o.dir*.9; sfx.bark(); pop(o.x*.6,2,g.dist+3,'Hund bakfra!','#ffd23f'); } } o.x+=o.vx*dt; o.m.position.x=o.x; if(Math.abs(o.x)>4.6&&o.vx){ o.vx=0; o.vs=0; o.x=99; o.gone=true; o.m.visible=false; continue; } }
+    if(o.type==='dog'){ if(!o.vx&&!o.shy&&o.s-g.dist<16){ if(U.bell&&!o.spy){ o.shy=1; sfx.bell(); pop(g.bx,2,g.dist+2,'Pling!','#fff'); } else { o.vx=o.dir*o.sp; o.s=g.dist-3.6; o.x=-o.dir*3.8; o.vs=g.v+2.6; o.m.visible=true; o.m.rotation.y=-o.dir*.9; if(o.spy){ KK.tone(196,.18,'saw',.07,147); KK.tone(147,.3,'saw',.07,98,.2); } else sfx.bark(); pop(o.x*.6,2,g.dist+3,o.spy?'Spion bakfra!':'Hund bakfra!','#ffd23f'); } } o.x+=o.vx*dt; o.m.position.x=o.x; if(Math.abs(o.x)>4.6&&o.vx){ o.vx=0; o.vs=0; o.x=99; o.gone=true; o.m.visible=false; continue; } }
     if(o.type==='moose'){ if(!o.vx&&!o.run&&o.s-g.dist<26){ o.run=1; o.vx=o.dir*o.sp; KK.tone(110,.6,'saw',.09,70); KK.tone(82,.7,'tri',.14,60,.1); pop(o.x*.6,3,o.s,'Elg i veien!','#ffd23f'); } o.x+=o.vx*dt; o.m.position.x=o.x; if(Math.abs(o.x)>7.5&&o.vx){ o.vx=0; o.x=99; } }
     if(o.type==='camel'&&!o.run&&o.s-g.dist<24){ o.run=1; KK.tone(180,.5,'saw',.07,120); KK.tone(150,.4,'saw',.07,100,.35); pop(o.x,o.kind==='fox'||o.kind==='cart'?2:3.6,o.s,o.bear?'En isbjørn?!':({owl:'Ugle i lav flukt!',fox:'En rev!',horse:'Løpsk hest!',cart:'Handlevogn på rømmen!'}[o.kind]||'En kamel?!'),'#ffd23f'); }
     if(o.type==='kite'){ o.x=Math.sin(tG*o.sp+o.ph)*2.4; o.m.position.x=o.x; if(!o.run&&o.s-g.dist<26){ o.run=1; KK.tone(700,.25,'tri',.05,1100); pop(o.x,3,o.s,'Drage i vinden!','#ffd23f'); } }
-    if(o.type==='angry'){ if(!o.run&&o.s-g.dist<24){ o.run=1; o.vx=o.dir*4.4; sfx.scold(); pop(o.x*.7,3,o.s,'Hvor er avisa mi?!','#ff7b6b'); } if(o.run===1){ o.x+=o.vx*dt; if(o.dir*o.x>=-.2-Math.abs(g.bx)*.0&&Math.abs(o.x)<1.1){ o.run=2; o.vx=0; } o.m.position.x=o.x; } }
+    if(o.type==='angry'){ if(!o.run&&o.s-g.dist<24){ o.run=1; o.vx=o.dir*4.4; sfx.scold(); pop(o.x*.7,3,o.s,o.spy?'Stoj! Dokumenty!':'Hvor er avisa mi?!','#ff7b6b'); } if(o.run===1){ o.x+=o.vx*dt; if(o.dir*o.x>=-.2-Math.abs(g.bx)*.0&&Math.abs(o.x)<1.1){ o.run=2; o.vx=0; } o.m.position.x=o.x; } }
     if(o.s<g.dist-14){ o.gone=true; o.m.visible=false; continue; }
     if(Math.abs(o.x-g.bx)<o.w*.43+.25&&Math.abs(o.s-g.dist)<o.h*.43+.6){
       if(o.type==='bundle'){ o.gone=true; o.m.visible=false; g.papers=Math.min(cap()+4,g.papers+6); sfx.pick(); pop(o.x,1.6,o.s,'+6 aviser','#ffd23f'); hud(); }
@@ -796,7 +809,9 @@ function openShop(){ mode='shop'; const g=Gm; $('shopKr').textContent=g.kr+' kr 
   const box=$('items'); box.innerHTML='';
   for(const [k,name,desc,max,pr] of SHOP){ const price=l=>pr[Math.min(l,pr.length-1)], sn=k==='snack', locked=k==='apache'&&!hasAll(); const d=document.createElement('div'); d.className='item'; const lv=U[k];
     d.innerHTML=`<b>${name}</b><span>${locked?'Krever ringeklokke, speil, revehale og eikereflekser':desc}</span><div class="lv">${sn?'Du har '+lv:'<i class="on"></i>'.repeat(lv)+'<i></i>'.repeat(max-lv)}</div>`;
-    const b=document.createElement('button'); b.type='button'; if(lv>=max){ b.textContent=max===1?'Kjøpt':'Maks'; b.disabled=true; } else { b.textContent=locked?'Låst':price(lv)+' kr'; b.disabled=locked||g.kr<price(lv);
+    const b=document.createElement('button'); b.type='button'; const isBike=k==='apache'||k==='gravel'||k==='recum';
+    if(lv>=max&&isBike){ const back=Math.round(pr[0]/2); b.textContent='Selg · '+back+' kr'; b.classList.add('sell'); b.addEventListener('click',()=>{ g.kr+=back; U[k]=0; if(U.model===k) U.model=['apache','gravel','recum'].find(m=>U[m])||'std'; sfx.pick(); applyBike(); hud(); openShop(); }); }
+    else if(lv>=max){ b.textContent=max===1?'Kjøpt':'Maks'; b.disabled=true; } else { b.textContent=locked?'Låst':price(lv)+' kr'; b.disabled=locked||g.kr<price(lv);
       b.addEventListener('click',()=>{ if(g.kr<price(lv)) return; g.kr-=price(lv); U[k]+=sn?3:1; if(k==='apache'||k==='gravel'||k==='recum') U.model=k; if(k==='helm') g.lives=Math.min(maxLives(),g.lives+1); (k==='bell'?sfx.bell:sfx.pick)(); applyBike(); hud(); openShop(); }); }
     d.appendChild(b); box.appendChild(d); }
   $('armNote').textContent='Kastarm: nivå '+U.arm+' av 5. Den trenes i kasttreningen mellom rundene.'; show('shop'); }
@@ -871,7 +886,7 @@ const WIDEQ=matchMedia('(hover:hover) and (pointer:fine)');
 function fitWide(){ document.body.classList.toggle('wide',WIDEQ.matches&&innerWidth>=820&&innerWidth/innerHeight>=1.2); }
 addEventListener('resize',fitWide); fitWide();
 KK.intro(()=>{ KK.music.play(THEME); });
-window.__game={scene:(k,v)=>startScene(k,v),setChar(c){CH=c;applyChar();},setRound(r){Gm.round=r;startRound();},get TH(){return TH},scold:startScold,step:update,get G(){return Gm},get mode(){return mode},toss,U,finish(){Gm.dist=Gm.endS+1},aimSide};
+window.__game={shop:()=>openShop(),scene:(k,v)=>startScene(k,v),setChar(c){CH=c;applyChar();},setRound(r){Gm.round=r;startRound();},get TH(){return TH},scold:startScold,step:update,get G(){return Gm},get mode(){return mode},toss,U,finish(){Gm.dist=Gm.endS+1},aimSide};
 requestAnimationFrame(frame);
 })();
 </script>
