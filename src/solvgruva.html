@@ -88,10 +88,13 @@ body.wide #keys{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;
 #arena{flex:1;min-height:0;width:100%;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
 canvas{width:auto;height:auto;max-width:none;aspect-ratio:auto}
 #pad{flex:none;height:180px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px calc(12px + env(safe-area-inset-bottom))}
-#stick{width:156px;height:156px;flex:none}
+#stick{width:164px;height:164px;flex:none;position:relative;border:none;border-radius:0;box-shadow:none;touch-action:none}
+#stick span{position:absolute;width:52px;height:52px;border-radius:10px;display:grid;place-items:center;font-size:22px;line-height:1;color:#fff;border:2px solid #e4e0f2;background:linear-gradient(#4a4480,#1d1a33);box-shadow:0 4px 0 #07060f;opacity:1;transform:none;margin:0;pointer-events:none}
+#stick span.u{transform:none;left:56px;top:0;right:auto;bottom:auto} #stick span.d{transform:none;left:56px;top:112px;right:auto;bottom:auto} #stick span.l{transform:none;left:0;top:56px;right:auto;bottom:auto} #stick span.r{transform:none;left:112px;top:56px;right:auto;bottom:auto}
+#stick span.on{background:#ff6a1a;box-shadow:0 2px 0 #07060f;translate:0 2px}
 #btns{display:block;height:auto;flex:none}
 #fire{width:100px;height:100px;border-radius:50%;font-size:17px}
-#stick{background:radial-gradient(circle at 50% 45%,#4a4480,#15122a 72%)}
+#stick{background:none}
 .btn{font-size:16px}
 .card h2{color:#ffd23f}
 #hitchip{flex-direction:row;align-items:center;gap:6px;padding:2px 6px;min-width:50px;justify-content:flex-end}
@@ -124,7 +127,7 @@ canvas{width:auto;height:auto;max-width:none;aspect-ratio:auto}
   <div id="arena"><canvas id="c" width="288" height="282"></canvas><div id="banner"></div></div>
   <div id="keys"></div>
   <div id="pad">
-    <div id="stick" aria-label="Styresirkel"><span class="u">▲</span><span class="d">▼</span><span class="l">◀</span><span class="r">▶</span><div id="knob"></div></div>
+    <div id="stick" aria-label="Retningsknapper"><span class="u">▲</span><span class="d">▼</span><span class="l">◀</span><span class="r">▶</span></div>
     <div id="btns"><button class="k" id="fire" type="button">Skyt</button></div>
   </div>
 
@@ -398,13 +401,14 @@ function frame(now){ const dt=Math.min(.05,(now-last)/1000||0); last=now; tG+=dt
 const keys={}, stickV={x:0,y:0}; let touchFire=false;
 let kseq=0; const pend=[-1,-1]; const KD=[{d:[1,0],a:[-1,0],w:[0,1],s:[0,-1]},{arrowright:[1,0],arrowleft:[-1,0],arrowup:[0,1],arrowdown:[0,-1]}];
 const kv=i=>{ let b=0, v=[0,0]; for(const k in KD[i]) if(keys[k]>b){ b=keys[k]; v=KD[i][k]; } return v; }, kx=i=>kv(i)[0], ky=i=>kv(i)[1];
-const stick=$('stick'), knob=$('knob'); let sid=null;
-function stickMove(e){ const r=stick.getBoundingClientRect(), Rr=r.width/2; let dx=(e.clientX-r.left-Rr)/(Rr*.62), dy=(e.clientY-r.top-Rr)/(Rr*.62); const m=Math.hypot(dx,dy); if(m>1){ dx/=m; dy/=m; }
-  if(Math.abs(dx)>Math.abs(dy)) dy=0; else dx=0;   // bare fire retninger
-  knob.style.transform=`translate(${dx*Rr*.5}px,${dy*Rr*.5}px)`; stickV.x=dx; stickV.y=-dy; }
+const stick=$('stick'); let sid=null;
+function stickLit(c){ for(const el of stick.children) el.classList.toggle('on',el.className.split(' ')[0]===c); }
+function stickMove(e){ const r=stick.getBoundingClientRect(), dx=e.clientX-r.left-r.width/2, dy=e.clientY-r.top-r.height/2;
+  if(Math.hypot(dx,dy)<10){ return; }   // midt mellom boksene: behold retningen
+  if(Math.abs(dx)>Math.abs(dy)){ stickV.x=dx>0?1:-1; stickV.y=0; stickLit(dx>0?'r':'l'); } else { stickV.x=0; stickV.y=dy>0?-1:1; stickLit(dy>0?'d':'u'); } }
 stick.addEventListener('pointerdown',e=>{ e.preventDefault(); sid=e.pointerId; try{stick.setPointerCapture(sid)}catch(_){ } stickMove(e); });
 stick.addEventListener('pointermove',e=>{ if(e.pointerId===sid) stickMove(e); });
-for(const ev of ['pointerup','pointercancel']) stick.addEventListener(ev,e=>{ if(e.pointerId!==sid) return; sid=null; stickV.x=0; stickV.y=0; knob.style.transform=''; });
+for(const ev of ['pointerup','pointercancel']) stick.addEventListener(ev,e=>{ if(e.pointerId!==sid) return; sid=null; stickV.x=0; stickV.y=0; stickLit(''); });
 stick.addEventListener('contextmenu',e=>e.preventDefault());
 const fb=$('fire'); fb.addEventListener('pointerdown',e=>{ e.preventDefault(); try{fb.setPointerCapture(e.pointerId)}catch(_){ } fb.classList.add('on'); touchFire=true; });
 for(const ev of ['pointerup','pointercancel','lostpointercapture']) fb.addEventListener(ev,()=>{ fb.classList.remove('on'); touchFire=false; });
