@@ -290,7 +290,7 @@ function gameOver(){ mode='over'; const tot=P.reduce((a,p)=>a+p.score,0); $('ovT
 
 function fireShot(p){ if(p.cool>0||shots.some(s=>s.own===p.i)) return; const [cx,cy]=cellOf(p); p.cool=.18;
   if(!can(cx,cy,p.face,true)){ sfx.click(); return; } shots.push({own:p.i,cx,cy,dir:p.face,moving:false,t:0,spd:15}); sfx.shot(); }
-function wantDir(i){ const a=inp[i]; if(Math.hypot(a.x,a.y)<.35) return -1; return Math.abs(a.x)>Math.abs(a.y)?(a.x>0?0:2):(a.y>0?3:1); }
+function wantDir(i){ const a=inp[i]; if(Math.hypot(a.x,a.y)<.22) return -1; return Math.abs(a.x)>Math.abs(a.y)?(a.x>0?0:2):(a.y>0?3:1); }
 
 function update(dt){
   if(bannerT>0){ bannerT-=dt; if(bannerT<=0) $('banner').classList.remove('show'); }
@@ -302,9 +302,13 @@ function update(dt){
     if(p.dead>0){ p.dead-=dt; if(p.dead<=0){ if(p.lives<=0){ p.out=true; continue; } place(p); } continue; }
     if(p.inv>0) p.inv-=dt; if(p.cool>0) p.cool-=dt;
     if(G.phase==='ready') continue;
-    const w=wantDir(p.i); if(w>=0){ p.face=w;
+    const raw=wantDir(p.i); if(pend[p.i]>=0){ p.buf=pend[p.i]; p.bufT=.45; pend[p.i]=-1; } else if(raw>=0&&raw!==p.lastRaw){ p.buf=raw; p.bufT=.45; } else if(p.bufT>0) p.bufT-=dt; p.lastRaw=raw;
+    // litt for sent ute i et kryss: gå tilbake til krysset og sving likevel
+    if(raw>=0&&p.moving&&raw%2!==p.dir%2&&p.t<.34&&can(p.cx,p.cy,raw)){ const nx=p.cx+DX[p.dir], ny=p.cy+DY[p.dir]; if(nx<0||nx>=COLS||!can(nx,ny,raw)){ p.t=0; p.moving=false; } }
+    const w=raw; if(w>=0){ p.face=w;
       if(p.moving&&w===(p.dir+2)%4){ const nx=p.cx+DX[p.dir]; if(nx>=0&&nx<COLS){ p.cx=nx; p.cy+=DY[p.dir]; p.dir=w; p.t=1-p.t; } } }
-    step(p,3.6*dt,e=>{ if(w<0||can(e.cx,e.cy,w)) return w; if(can(e.cx,e.cy,p.dir)){ p.face=p.dir; return p.dir; } return -1; });   // stengt vei: fortsett rett fram til det åpner seg
+    step(p,3.6*dt,e=>{ if(p.bufT>0&&p.buf!==w&&can(e.cx,e.cy,p.buf)){ p.bufT=0; p.face=p.buf; return p.buf; } if(w<0) return -1;   // kort trykk huskes til neste kryss
+      if(can(e.cx,e.cy,w)) return w; if(can(e.cx,e.cy,p.dir)){ p.face=p.dir; return p.dir; } return -1; });   // stengt vei: fortsett rett fram til det åpner seg
     if(w>=0&&p.moving&&p.dir!==w) p.face=p.dir; if(p.moving||w>=0) p.walk=(p.walk||0)+dt*9;
     if(inp[p.i].fire) fireShot(p);
   }
@@ -388,7 +392,8 @@ function frame(now){ const dt=Math.min(.05,(now-last)/1000||0); last=now; tG+=dt
 
 /* ---------- styring ---------- */
 const keys={}, stickV={x:0,y:0}; let touchFire=false;
-const kx=i=>i?(keys.arrowright?1:0)-(keys.arrowleft?1:0):(keys.d?1:0)-(keys.a?1:0), ky=i=>i?(keys.arrowup?1:0)-(keys.arrowdown?1:0):(keys.w?1:0)-(keys.s?1:0);
+let kseq=0; const pend=[-1,-1]; const KD=[{d:[1,0],a:[-1,0],w:[0,1],s:[0,-1]},{arrowright:[1,0],arrowleft:[-1,0],arrowup:[0,1],arrowdown:[0,-1]}];
+const kv=i=>{ let b=0, v=[0,0]; for(const k in KD[i]) if(keys[k]>b){ b=keys[k]; v=KD[i][k]; } return v; }, kx=i=>kv(i)[0], ky=i=>kv(i)[1];
 const stick=$('stick'), knob=$('knob'); let sid=null;
 function stickMove(e){ const r=stick.getBoundingClientRect(), Rr=r.width/2; let dx=(e.clientX-r.left-Rr)/(Rr*.62), dy=(e.clientY-r.top-Rr)/(Rr*.62); const m=Math.hypot(dx,dy); if(m>1){ dx/=m; dy/=m; }
   if(Math.abs(dx)>Math.abs(dy)) dy=0; else dx=0;   // bare fire retninger
@@ -399,7 +404,7 @@ for(const ev of ['pointerup','pointercancel']) stick.addEventListener(ev,e=>{ if
 stick.addEventListener('contextmenu',e=>e.preventDefault());
 const fb=$('fire'); fb.addEventListener('pointerdown',e=>{ e.preventDefault(); try{fb.setPointerCapture(e.pointerId)}catch(_){ } fb.classList.add('on'); touchFire=true; });
 for(const ev of ['pointerup','pointercancel','lostpointercapture']) fb.addEventListener(ev,()=>{ fb.classList.remove('on'); touchFire=false; });
-window.addEventListener('keydown',e=>{ const k=e.key.toLowerCase(); if(mode==='play'&&(k.startsWith('arrow')||k===' '||k==='enter')) e.preventDefault(); keys[k]=1; });
+window.addEventListener('keydown',e=>{ const k=e.key.toLowerCase(); if(mode==='play'&&(k.startsWith('arrow')||k===' '||k==='enter')) e.preventDefault(); if(!keys[k]){ keys[k]=++kseq; for(const i of [0,1]){ const v=KD[i][k]; if(v) pend[nPl===1?0:i]=v[0]>0?0:v[0]<0?2:v[1]>0?3:1; } } });
 window.addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=0; });
 window.addEventListener('blur',()=>{ for(const k in keys) keys[k]=0; });
 
