@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skyt blink</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dff1ee;--card:#fff;--fg:#12303a;--muted:#4d6b73;--accent:#e8392d;--gold:#f2a900;--line:#b9d6d1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10292f;--card:#0b1d22;--fg:#fdf3dc;--muted:#9bb8bd;--accent:#ff5a4e;--gold:#ffc83d;--line:#24505a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10292f;--card:#0b1d22;--fg:#fdf3dc;--muted:#9bb8bd;--accent:#ff5a4e;--gold:#ffc83d;--line:#24505a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:460px;margin:0 auto;padding:12px}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:Bungee,Impact,sans-serif;font-size:15px;margin-bottom:8px}
+.hud b{color:var(--gold);font-weight:400}
+.hud button{font-size:18px;background:none;border:0;color:inherit;cursor:pointer}
+.stage{position:relative}
+canvas{display:block;width:100%;height:auto;background:var(--card);border:3px solid var(--fg);border-radius:10px;touch-action:none;cursor:crosshair}
+#ov{position:absolute;inset:0;background:color-mix(in srgb,var(--card) 94%,transparent);border-radius:10px;display:flex;flex-direction:column;justify-content:center;padding:16px;gap:10px;overflow:auto}
+#ov.hide{display:none}
+h1{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:28px;margin:0;color:var(--accent)}
+p{margin:0;color:var(--muted);line-height:1.4}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit;cursor:pointer}
+.item:disabled{opacity:.45;cursor:not-allowed}
+.item:not(:disabled):hover{border-color:var(--gold)}
+.item .e{font-size:24px}.item .t{flex:1;font-size:14px}.item .t small{display:block;color:var(--muted)}
+.item .pr{font-family:Bungee,Impact,sans-serif;color:var(--gold);font-size:14px}
+#go{font-family:Bungee,Impact,sans-serif;font-size:18px;padding:14px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <div class="hud">
+    <span>Nivå <b id="lv">1</b></span>
+    <span><b id="kr">100</b> kr</span>
+    <span id="lf">❤️❤️❤️</span>
+    <span><b id="sc">0</b> p</span>
+    <button id="mu" aria-label="Lyd av/på">🔊</button>
+  </div>
+  <div class="stage">
+    <canvas id="cv" width="360" height="480"></canvas>
+    <div id="ov"></div>
+  </div>
+<p style="text-align:center;margin:14px 0;"><a href="../../../index.html" style="color:inherit;font:600 14px system-ui,sans-serif">← Tilbake til SpillSenteret</a></p>
+</main>
+<script>
+const W=360,H=480,cv=document.getElementById('cv'),cx=cv.getContext('2d'),ov=document.getElementById('ov');
+const $=id=>document.getElementById(id);
+const PRICE=100;
+let S,targets=[],floats=[],last=0,running=false,muted=false,ac=null;
+
+const ITEMS=[
+ {id:'size',e:'🎯',n:'Større treffsone',d:'Blinkene blir 20 % større',f:()=>S.up.size++},
+ {id:'life',e:'❤️',n:'Ekstra liv',d:'+1 liv med en gang',f:()=>S.lives++},
+ {id:'time',e:'⏳',n:'Sakte-mo',d:'Blinkene varer 25 % lenger',f:()=>S.up.time++},
+ {id:'dbl',e:'✨',n:'Ekstra poeng',d:'+1x poeng på alle treff',f:()=>S.up.dbl++}
+];
+function fresh(){S={money:100,level:1,lives:3,score:0,up:{size:0,time:0,dbl:0},spawned:0,total:0,timer:0,hits:0}}
+fresh();
+
+/* ---------- lyd ---------- */
+function A(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function tone(f,d,type='square',v=.12,to=null,delay=0){if(muted||!A())return;const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function noise(d,v=.25){if(muted||!A())return;const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();fl.type='lowpass';fl.frequency.value=2600;g.gain.value=v;s.buffer=b;s.connect(fl).connect(g).connect(ac.destination);s.start()}
+const SFX={
+ shot(){noise(.12,.3);tone(300,.1,'sawtooth',.08,60)},
+ hit(){tone(880,.09,'square',.1,1320);tone(1320,.12,'triangle',.1,1760,.07)},
+ bull(){tone(660,.1,'square',.1,1320);tone(1320,.1,'square',.1,1980,.08);tone(1980,.2,'triangle',.1,2640,.16)},
+ miss(){tone(180,.15,'sawtooth',.06,90)},
+ lost(){tone(300,.35,'sawtooth',.14,70)},
+ buy(){tone(1200,.07,'square',.09);tone(1800,.18,'square',.09,null,.07)},
+ deny(){tone(140,.12,'square',.08)},
+ level(){[523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.13,null,i*.11))},
+ over(){[392,330,262,196].forEach((f,i)=>tone(f,.3,'sawtooth',.12,null,i*.18))}
+};
+$('mu').onclick=()=>{muted=!muted;$('mu').textContent=muted?'🔇':'🔊'};
+
+/* ---------- spill ---------- */
+function hud(){$('lv').textContent=S.level;$('kr').textContent=S.money;$('sc').textContent=S.score;$('lf').textContent=S.lives>0?'❤️'.repeat(Math.min(S.lives,8)):'💀'}
+function startLevel(){
+  S.total=8+S.level*3;S.spawned=0;S.timer=500;targets=[];floats=[];running=true;ov.classList.add('hide');hud();last=performance.now();requestAnimationFrame(loop)
+}
+function spawn(){
+  const r=30-Math.min(S.level,8);
+  targets.push({x:r+14+Math.random()*(W-2*r-28),y:r+14+Math.random()*(H-2*r-28),r,age:0,life:Math.max(900,2300-S.level*130)*(1+.25*S.up.time)});
+  S.spawned++
+}
+function rad(t){return t.r*(1+.2*S.up.size)*(.55+.45*(1-t.age/t.life))}
+function loop(now){
+  if(!running)return;
+  const dt=Math.min(now-last,50);last=now;
+  S.timer-=dt;
+  if(S.spawned<S.total&&S.timer<=0){spawn();S.timer=Math.max(450,1100-S.level*55)}
+  for(let i=targets.length-1;i>=0;i--){
+    const t=targets[i];t.age+=dt;
+    if(t.age>=t.life){targets.splice(i,1);S.lives--;SFX.lost();floats.push({x:t.x,y:t.y,txt:'💔',a:0});hud();if(S.lives<=0){return gameOver()}}
+  }
+  floats.forEach(f=>f.a+=dt);floats=floats.filter(f=>f.a<700);
+  draw();
+  if(S.spawned>=S.total&&!targets.length){return levelDone()}
+  requestAnimationFrame(loop)
+}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function draw(){
+  const acc=css('--accent'),fg=css('--fg'),card=css('--card'),line=css('--line'),gold=css('--gold');
+  cx.fillStyle=card;cx.fillRect(0,0,W,H);
+  cx.strokeStyle=line;cx.lineWidth=1;
+  for(let y=40;y<H;y+=40){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
+  targets.forEach(t=>{
+    const R=rad(t);
+    [[1,acc],[.72,card],[.48,acc],[.24,gold]].forEach(([k,c])=>{cx.beginPath();cx.arc(t.x,t.y,R*k,0,7);cx.fillStyle=c;cx.fill()});
+    cx.beginPath();cx.arc(t.x,t.y,R,0,7);cx.strokeStyle=fg;cx.lineWidth=2;cx.stroke()
+  });
+  cx.textAlign='center';cx.font='700 18px Bungee,Impact,sans-serif';
+  floats.forEach(f=>{cx.globalAlpha=1-f.a/700;cx.fillStyle=gold;cx.fillText(f.txt,f.x,f.y-f.a/12)});cx.globalAlpha=1
+}
+cv.addEventListener('pointerdown',e=>{
+  if(!running)return;e.preventDefault();A();
+  const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;
+  SFX.shot();
+  for(let i=targets.length-1;i>=0;i--){
+    const t=targets[i],d=Math.hypot(t.x-x,t.y-y),R=rad(t);
+    if(d<=R){
+      const bull=d<=R*.24,pts=(bull?25:10)*(1+S.up.dbl);
+      S.score+=pts;S.hits++;targets.splice(i,1);
+      setTimeout(bull?SFX.bull:SFX.hit,60);
+      floats.push({x:t.x,y:t.y,txt:'+'+pts,a:0});hud();return
+    }
+  }
+  setTimeout(SFX.miss,80)
+});
+function levelDone(){
+  running=false;draw();SFX.level();
+  S.money+=100;S.level++;hud();
+  showOv('Nivå '+(S.level-1)+' klart!','Du fikk 100 kr. Bruk dem i butikken, eller spar til senere.',true,'Start nivå '+S.level,startLevel)
+}
+function gameOver(){
+  running=false;draw();SFX.over();
+  showOv('Game over','Du nådde nivå '+S.level+' og fikk '+S.score+' poeng.',false,'Spill igjen',()=>{fresh();hud();showStart()})
+}
+function showStart(){showOv('Skyt blink','Trykk på blinkene før de forsvinner. Treff midten for 25 poeng. Mister du en blink, mister du et liv. Du får 100 kr for hvert nivå.',true,'Start nivå 1',startLevel)}
+
+/* ---------- butikk ---------- */
+function showOv(title,txt,shop,btn,fn){
+  ov.classList.remove('hide');
+  ov.innerHTML='<h1>'+title+'</h1><p>'+txt+'</p><div id="shop" style="display:grid;gap:8px"></div><button id="go">'+btn+'</button>';
+  $('go').onclick=()=>{A();fn()};
+  if(shop)renderShop()
+}
+function renderShop(){
+  const el=$('shop');if(!el)return;el.innerHTML='';
+  ITEMS.forEach(it=>{
+    const n=it.id==='life'?'':(S.up[it.id]?' ×'+S.up[it.id]:'');
+    const b=document.createElement('button');b.className='item';b.disabled=S.money<PRICE;
+    b.innerHTML='<span class="e">'+it.e+'</span><span class="t">'+it.n+n+'<small>'+it.d+'</small></span><span class="pr">'+PRICE+' kr</span>';
+    b.onclick=()=>{if(S.money<PRICE){SFX.deny();return}S.money-=PRICE;it.f();SFX.buy();hud();renderShop()};
+    el.appendChild(b)
+  })
+}
+hud();showStart();draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Traktor Snø</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--ink:#eef4f8;--panel:#1d2630;--accent:#f2b705;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:#1d2630;color:var(--ink);font-family:"Trebuchet MS","Segoe UI",sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#app{display:flex;flex-direction:column;height:100%}
+#hud{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;font-size:18px;font-weight:700;background:var(--panel)}
+#bar{flex:1;height:10px;margin:0 14px;background:#3a4652;border-radius:5px;overflow:hidden}
+#fill{height:100%;width:0;background:var(--accent)}
+#wrap{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(29,38,48,.88);text-align:center;padding:24px}
+#ov h1{margin:0;font-size:38px;line-height:1.1}
+#ov p{margin:0;max-width:320px;line-height:1.45;font-size:17px}
+#ov button{font:inherit;font-weight:700;font-size:20px;padding:12px 30px;border:0;border-radius:10px;background:var(--accent);color:#1d2630;cursor:pointer}
+#coins{font-weight:700;font-size:20px;color:var(--accent)}
+#shop{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}
+#shop button{font-size:16px;padding:10px 14px;background:var(--accent);color:#1d2630}
+#shop button:disabled{background:#3a4652;color:var(--ink);opacity:.6;cursor:default}
+#ov button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud"><span id="time">60 s</span><div id="bar"><div id="fill"></div></div><span id="pct">0 %</span></div>
+  <div id="wrap"><canvas id="cv"></canvas>
+    <div id="ov"><h1>Traktor Snø</h1><p>Det har snødd i natt. Måk veiene, oppkjørslene og parkeringsplassen før tiden går ut. Plen og hus trenger ikke måking, så der kan du bare kjøre. Dra fingeren for å styre, eller bruk piltastene.</p><div id="coins"></div><div id="shop"></div><button id="go">Start måkinga</button>
+<p style="text-align:center;margin:14px 0;font-size:14px"><a href="../../../index.html" style="color:inherit;font:600 14px system-ui,sans-serif">← Tilbake til SpillSenteret</a></p>
+</div>
+  </div>
+</div>
+<script>
+(function(){
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),ov=document.getElementById('ov');
+var timeEl=document.getElementById('time'),pctEl=document.getElementById('pct'),fillEl=document.getElementById('fill');
+var CELL=16,W,H,cols,rows,snow,obs,flakes,T,TOTAL=45,GOAL=0.92,running=false,pct=0,last=0,fall=0;
+var tr={x:0,y:0,a:-Math.PI/2},inp={x:0,y:0},keys={},joy=null;
+var money=0,lv={speed:0,blade:0};
+var zone,need,base,houses,CX,HY;
+/* sone: 0 = plen (trenger ikke måking), 1 = vei, 2 = hus, 3 = plass */
+function rect(x0,y0,x1,y1,v){
+  for(var y=Math.max(0,y0);y<Math.min(rows,y1);y++)for(var x=Math.max(0,x0);x<Math.min(cols,x1);x++)zone[y*cols+x]=v;
+}
+function zoneAt(px,py){
+  var cx=Math.floor(px/CELL),cy=Math.floor(py/CELL);
+  if(cx<0||cy<0||cx>=cols||cy>=rows)return 0;
+  return zone[cy*cols+cx];
+}
+function layout(){
+  zone=new Uint8Array(cols*rows);houses=[];need=[];
+  CX=Math.floor(cols/2);HY=Math.floor(rows*0.38);
+  rect(CX-2,0,CX+2,rows,1);            /* hovedvei oppover */
+  rect(0,HY-2,cols,HY+2,1);            /* tverrvei */
+  rect(1,HY+4,CX-2,rows-2,3);          /* parkeringsplass nede til venstre */
+  /* hus oppe til venstre */
+  var w=Math.max(5,Math.floor(CX*0.4)),x0=Math.floor(CX*0.2),y1=Math.max(5,HY-5);
+  houses.push([x0,2,Math.min(x0+w,CX-5),y1]);
+  /* hus oppe til høyre */
+  houses.push([CX+4,2,cols-2,y1]);
+  /* hus nede til høyre */
+  var ly0=HY+7,ly1=Math.min(rows-3,ly0+Math.max(4,Math.floor((rows-HY)*0.3)));
+  if(ly1-ly0>=3)houses.push([CX+6,ly0,cols-2,ly1]);
+  houses.forEach(function(h,i){
+    if(h[2]-h[0]<3)return;
+    rect(h[0],h[1],h[2],h[3],2);
+    var mx=Math.floor((h[0]+h[2])/2)-1;
+    if(i<2)rect(mx,h[3],mx+3,HY-1,1);                       /* oppkjørsel ned til tverrveien */
+    else{var my=Math.floor((h[1]+h[3])/2)-1;rect(CX+2,my,h[0],my+3,1);} /* oppkjørsel fra hovedveien */
+  });
+  for(var i=0;i<zone.length;i++)if(zone[i]===1||zone[i]===3)need.push(i);
+  buildBase();
+}
+function buildBase(){
+  var d=window.devicePixelRatio||1;
+  base=document.createElement('canvas');base.width=W*d;base.height=H*d;
+  var b=base.getContext('2d');b.setTransform(d,0,0,d,0,0);
+  var col={0:'#2c4636',1:'#3a4652',2:'#2c4636',3:'#46525e'};
+  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){b.fillStyle=col[zone[y*cols+x]];b.fillRect(x*CELL,y*CELL,CELL+1,CELL+1);}
+  b.strokeStyle='#c9a227';b.lineWidth=2;b.setLineDash([14,12]);
+  b.beginPath();b.moveTo(CX*CELL,0);b.lineTo(CX*CELL,H);b.moveTo(0,HY*CELL);b.lineTo(W,HY*CELL);b.stroke();
+  b.setLineDash([]);b.strokeStyle='rgba(238,244,248,.55)';b.lineWidth=2;b.beginPath();
+  for(var py=(HY+4)*CELL+8;py<(rows-2)*CELL-8;py+=34){b.moveTo(1*CELL+8,py);b.lineTo((CX-2)*CELL-8,py);}
+  b.stroke();
+  houses.forEach(function(h){
+    if(h[2]-h[0]<3)return;
+    var x=h[0]*CELL,y=h[1]*CELL,w=(h[2]-h[0])*CELL,hh=(h[3]-h[1])*CELL;
+    b.fillStyle='#7a4b3a';b.fillRect(x,y,w,hh);
+    b.fillStyle='#8c3b32';b.fillRect(x+4,y+4,w-8,hh-8);
+    b.fillStyle='#eef4f8';b.fillRect(x+4,y+4,w-8,Math.max(6,(hh-8)*0.3));
+    b.fillStyle='#f2b705';b.fillRect(x+w/2-6,y+hh-14,12,14);
+  });
+}
+function renderShop(){
+  document.getElementById('coins').textContent='Kasse: '+money+' kr';
+  var s=document.getElementById('shop');s.innerHTML='';
+  [['speed','Kraftigere motor (fart)'],['blade','Bredere skjær']].forEach(function(it){
+    var l=lv[it[0]],c=(l+1)*60,b=document.createElement('button');
+    b.textContent=l>=5?it[1]+' – maks':it[1]+' nivå '+(l+1)+' – '+c+' kr';
+    b.disabled=l>=5||money<c;
+    b.onclick=function(){money-=c;lv[it[0]]++;renderShop();};
+    s.appendChild(b);
+  });
+}
+
+function size(){
+  var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+}
+function reset(){
+  size();cols=Math.ceil(W/CELL);rows=Math.ceil(H/CELL);
+  layout();
+  snow=new Float32Array(cols*rows);
+  for(var i=0;i<snow.length;i++)snow[i]=0.75+Math.random()*0.25;
+  tr.x=CX*CELL;tr.y=H-50;tr.a=-Math.PI/2;
+  obs=[];
+  var n=Math.max(6,Math.round(W*H/20000)),tries=0;
+  while(obs.length<n&&tries++<600){
+    var o={x:20+Math.random()*(W-40),y:20+Math.random()*(H-40),r:11+Math.random()*5,t:Math.random()<.6?'tree':'rock'};
+    var ok=true;
+    for(var a=-1;a<=1&&ok;a++)for(var c=-1;c<=1;c++){if(zoneAt(o.x+a*(o.r+6),o.y+c*(o.r+6))!==0){ok=false;break;}}
+    if(ok&&Math.hypot(o.x-tr.x,o.y-tr.y)>90)obs.push(o);
+  }
+  flakes=[];for(var k=0;k<40;k++)flakes.push({x:Math.random()*W,y:Math.random()*H,s:20+Math.random()*30});
+  T=TOTAL;pct=0;fall=0;
+}
+function start(){reset();ov.style.display='none';running=true;last=performance.now();requestAnimationFrame(loop);}
+function end(win){
+  running=false;ov.style.display='flex';
+  ov.querySelector('h1').textContent=win?'Ryddig og fin!':'Tiden er ute';
+  ov.querySelector('p').textContent=win?'Du måkte '+Math.round(pct*100)+' % av veiene og plassene med '+Math.ceil(T)+' sekunder igjen.':'Du fikk måket '+Math.round(pct*100)+' %. Du trenger '+Math.round(GOAL*100)+' % for å klare det.';
+  var earned=Math.round(pct*100)+(win?Math.ceil(T)*2:0);money+=earned;
+  ov.querySelector('p').textContent+=' Du tjente '+earned+' kr. Bruk dem i butikken.';
+  renderShop();
+  document.getElementById('go').textContent='Spill igjen';
+}
+function clearAt(px,py,dt){
+  var cx=Math.floor(px/CELL),cy=Math.floor(py/CELL);
+  if(cx<0||cy<0||cx>=cols||cy>=rows)return;
+  var i=cy*cols+cx;
+  if(zone[i]!==1&&zone[i]!==3)return; /* plen og hus måkes ikke */
+  snow[i]=Math.max(0,snow[i]-dt*9);
+}
+function hit(x,y){
+  if(x<14||y<14||x>W-14||y>H-14)return true;
+  if(zoneAt(x-10,y-10)===2||zoneAt(x+10,y-10)===2||zoneAt(x-10,y+10)===2||zoneAt(x+10,y+10)===2)return true;
+  for(var i=0;i<obs.length;i++){if(Math.hypot(obs[i].x-x,obs[i].y-y)<obs[i].r+13)return true;}
+  return false;
+}
+function readInput(){
+  var kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
+  var ky=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+  if(kx||ky){inp.x=kx;inp.y=ky;}
+  else if(joy){inp.x=joy.vx;inp.y=joy.vy;}
+  else{inp.x=0;inp.y=0;}
+}
+function update(dt){
+  readInput();
+  var mag=Math.min(1,Math.hypot(inp.x,inp.y));
+  if(mag>0.2){
+    var ta=Math.atan2(inp.y,inp.x),d=ta-tr.a;
+    while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+    var step=4.2*(1+0.1*lv.speed)*dt;tr.a+=Math.abs(d)<step?d:Math.sign(d)*step;
+    var sp=120*(1+0.25*lv.speed)*mag*dt,nx=tr.x+Math.cos(tr.a)*sp,ny=tr.y+Math.sin(tr.a)*sp;
+    if(!hit(nx,ny)){tr.x=nx;tr.y=ny;}
+  }
+  var ca=Math.cos(tr.a),sa=Math.sin(tr.a);
+  var bw=24+6*lv.blade;
+  for(var f=0;f<=24;f+=8)for(var s=-bw;s<=bw;s+=8){
+    clearAt(tr.x+ca*(16+f)-sa*s,tr.y+sa*(16+f)+ca*s,dt);
+  }
+  fall+=dt;
+  if(fall>0.6){fall=0;for(var k=0;k<4;k++){var j=need[Math.floor(Math.random()*need.length)];snow[j]=Math.min(1,snow[j]+0.35);}}
+  flakes.forEach(function(p){p.y+=p.s*dt;if(p.y>H){p.y=0;p.x=Math.random()*W;}});
+  var sum=0;for(var i=0;i<need.length;i++)sum+=snow[need[i]]>0.25?1:0;
+  pct=1-sum/need.length;
+  T-=dt;
+  if(pct>=GOAL)end(true);else if(T<=0){T=0;end(false);}
+}
+function draw(){
+  ctx.drawImage(base,0,0,W,H);
+  for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+    var z=zone[y*cols+x];if(z===2)continue;
+    var d=snow[y*cols+x]*(z===0?0.5:1);
+    if(d>0.02){ctx.fillStyle='rgba(238,244,248,'+d.toFixed(2)+')';ctx.fillRect(x*CELL,y*CELL,CELL+1,CELL+1);}
+  }
+  obs.forEach(function(o){
+    ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,7);ctx.fillStyle=o.t==='tree'?'#1f5a3a':'#6b7580';ctx.fill();
+    ctx.beginPath();ctx.arc(o.x-2,o.y-3,o.r*.55,0,7);ctx.fillStyle='#eef4f8';ctx.fill();
+  });
+  ctx.save();ctx.translate(tr.x,tr.y);ctx.rotate(tr.a);
+  ctx.fillStyle='#14181d';ctx.fillRect(-14,-14,14,6);ctx.fillRect(-14,8,14,6);ctx.fillRect(2,-12,10,4);ctx.fillRect(2,8,10,4);
+  ctx.fillStyle='#c8322b';ctx.fillRect(-12,-9,26,18);
+  ctx.fillStyle='#232a33';ctx.fillRect(-8,-6,12,12);
+  ctx.fillStyle='#f2b705';ctx.fillRect(16,-(24+6*lv.blade),7,2*(24+6*lv.blade));
+  ctx.fillStyle='#8a6a00';ctx.fillRect(13,-6,3,12);
+  ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,.75)';
+  flakes.forEach(function(p){ctx.fillRect(p.x,p.y,2,2);});
+  if(joy){
+    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(joy.ox,joy.oy,45,0,7);ctx.stroke();
+    ctx.fillStyle='rgba(242,183,5,.8)';ctx.beginPath();ctx.arc(joy.ox+joy.vx*45,joy.oy+joy.vy*45,16,0,7);ctx.fill();
+  }
+  timeEl.textContent=Math.ceil(T)+' s';
+  pctEl.textContent=Math.round(pct*100)+' %';
+  fillEl.style.width=Math.min(100,pct/GOAL*100)+'%';
+}
+function loop(now){
+  if(!running){draw();return;}
+  var dt=Math.min(0.05,(now-last)/1000);last=now;
+  update(dt);draw();
+  if(running)requestAnimationFrame(loop);
+}
+function pos(e){var r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener('pointerdown',function(e){var p=pos(e);joy={ox:p.x,oy:p.y,vx:0,vy:0};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',function(e){
+  if(!joy)return;var p=pos(e),dx=(p.x-joy.ox)/45,dy=(p.y-joy.oy)/45,m=Math.hypot(dx,dy);
+  if(m>1){dx/=m;dy/=m;}joy.vx=dx;joy.vy=dy;
+});
+function up(){joy=null;}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+window.addEventListener('keydown',function(e){keys[e.key]=true;if(e.key.indexOf('Arrow')===0)e.preventDefault();});
+window.addEventListener('keyup',function(e){keys[e.key]=false;});
+document.getElementById('go').addEventListener('click',start);
+window.addEventListener('resize',function(){if(!running){reset();draw();}});
+size();reset();draw();
+})();
+</script>
+</body>
+</html>
