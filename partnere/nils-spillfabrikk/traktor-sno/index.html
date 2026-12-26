@@ -13,7 +13,7 @@ html,body{height:100%;margin:0;background:#1d2630;color:var(--ink);font-family:"
 #fill{height:100%;width:0;background:var(--accent)}
 #wrap{flex:1;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%}
-#ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(29,38,48,.88);text-align:center;padding:24px}
+#ov{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;background:rgba(29,38,48,.88);text-align:center;padding:24px}
 #ov h1{margin:0;font-size:38px;line-height:1.1}
 #ov p{margin:0;max-width:320px;line-height:1.45;font-size:17px}
 #ov button{font:inherit;font-weight:700;font-size:20px;padding:12px 30px;border:0;border-radius:10px;background:var(--accent);color:#1d2630;cursor:pointer}
@@ -21,6 +21,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 #shop{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}
 #shop button{font-size:16px;padding:10px 14px;background:var(--accent);color:#1d2630}
 #shop button:disabled{background:#3a4652;color:var(--ink);opacity:.6;cursor:default}
+#garage{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:360px}
+#ov #garage button{padding:6px 4px;font-size:13px;line-height:1.25;background:#2a3642;color:var(--ink);border:2px solid #3a4652;border-radius:10px}
+#ov #garage button.cur{border-color:var(--accent);background:#33404d}
+#ov #garage button:disabled{opacity:.55;cursor:default}
+#garage canvas{position:static;display:block;width:100%;height:auto;background:#dfe9ef;border-radius:6px;margin-bottom:4px}
+#garage small{display:block;font-weight:400;opacity:.85}
+#mine{position:absolute;right:8px;top:8px;background:rgba(29,38,48,.82);border:2px solid var(--accent);border-radius:10px;padding:4px 6px 3px;text-align:center;font-size:12px;font-weight:700;pointer-events:none}
+#mine canvas{position:static;display:block;width:84px;height:56px;background:#dfe9ef;border-radius:6px;margin-bottom:2px}
 #ov button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </style>
 </head>
@@ -28,7 +36,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 <div id="app">
   <div id="hud"><span id="time">60 s</span><div id="bar"><div id="fill"></div></div><span id="pct">0 %</span></div>
   <div id="wrap"><canvas id="cv"></canvas>
-    <div id="ov"><h1>Traktor Snø</h1><p>Det har snødd i natt. Måk veiene, oppkjørslene og parkeringsplassen før tiden går ut. Plen og hus trenger ikke måking, så der kan du bare kjøre. Dra fingeren for å styre, eller bruk piltastene.</p><div id="coins"></div><div id="shop"></div><button id="go">Start måkinga</button>
+    <div id="mine"><canvas id="mc" width="168" height="112"></canvas><span id="mn"></span></div>
+    <div id="ov"><h1>Traktor Snø</h1><p>Det har snødd i natt. Måk veiene, oppkjørslene og parkeringsplassen før tiden går ut. Plen og hus trenger ikke måking, så der kan du bare kjøre. Dra fingeren for å styre, eller bruk piltastene.</p><div id="coins"></div><div id="garage"></div><div id="shop"></div><button id="go">Start måkinga</button>
 <p style="text-align:center;margin:14px 0;font-size:14px"><a href="../../../index.html" style="color:inherit;font:600 14px system-ui,sans-serif">← Tilbake til SpillSenteret</a></p>
 </div>
   </div>
@@ -40,6 +49,45 @@ var timeEl=document.getElementById('time'),pctEl=document.getElementById('pct'),
 var CELL=16,W,H,cols,rows,snow,obs,flakes,T,TOTAL=45,GOAL=0.92,running=false,pct=0,last=0,fall=0;
 var tr={x:0,y:0,a:-Math.PI/2},inp={x:0,y:0},keys={},joy=null;
 var money=0,lv={speed:0,blade:0};
+/* traktorene: n navn, p pris, sp fart, bl ekstra skjærbredde, c farge, c2 skjermer, wh felger, cab førerhus */
+var TRS=[
+ {n:'Rødfjøs',p:0,sp:1,bl:0,c:'#c8322b',c2:'#9aa3ab',wh:'#b9c0c6'},
+ {n:'Gråen',p:400,sp:1.1,bl:2,c:'#9aa3ab',c2:'#7d868e',wh:'#8d969e'},
+ {n:'Blåmann',p:800,sp:1.2,bl:4,c:'#2b62c8',c2:'#1f4a99',wh:'#f08a2e',cab:1},
+ {n:'Grønnskolla',p:1300,sp:1.3,bl:6,c:'#2f7a3c',c2:'#235c2d',wh:'#d23a2e'},
+ {n:'Gulhjul',p:1900,sp:1.4,bl:8,c:'#3c9a3f',c2:'#2c7a30',wh:'#f2c81e'},
+ {n:'Storrøden',p:2600,sp:1.55,bl:12,c:'#d8382f',c2:'#a82a23',wh:'#e2574e'}
+];
+var own=[0],cur=0;
+try{var sv=JSON.parse(localStorage.getItem('traktorsno')||'null');if(sv){money=sv.money|0;lv.speed=Math.min(5,sv.speed|0);lv.blade=Math.min(5,sv.blade|0);own=(sv.own||[0]).filter(function(i){return TRS[i];});if(own.indexOf(0)<0)own.push(0);cur=own.indexOf(sv.cur)>=0?sv.cur:0;}}catch(e){}
+function store(){try{localStorage.setItem('traktorsno',JSON.stringify({money:money,speed:lv.speed,blade:lv.blade,own:own,cur:cur}));}catch(e){}}
+function bladeW(){return 24+6*lv.blade+TRS[cur].bl;}
+/* traktoren sett fra siden, tegnet i et felt på 96 x 64 */
+function drawSide(g,t,w){
+  var k=w/96;g.save();g.scale(k,k);g.clearRect(0,0,96,64);
+  g.fillStyle='#fff';g.fillRect(0,56,96,8);
+  g.fillStyle='#1b1f24';g.fillRect(55,8,3,16);g.fillRect(54,6,5,3);
+  g.fillStyle=t.c;g.fillRect(36,23,44,15);g.fillRect(20,30,24,12);
+  g.fillStyle=t.c2;g.fillRect(36,35,44,3);
+  g.fillStyle='#232a33';g.fillRect(77,25,3,11);g.fillRect(48,38,24,6);
+  g.fillStyle='#ffe98a';g.fillRect(80,24,3,4);
+  g.strokeStyle='#232a33';g.lineWidth=2;g.beginPath();g.moveTo(44,24);g.lineTo(39,15);g.stroke();
+  g.beginPath();g.moveTo(35,13);g.lineTo(43,17);g.stroke();
+  g.fillStyle='#232a33';g.fillRect(22,22,11,5);g.fillRect(20,14,3,13);
+  if(t.cab){g.fillStyle='rgba(150,200,230,.55)';g.fillRect(17,4,30,20);g.strokeStyle=t.c;g.lineWidth=3;g.strokeRect(17,4,30,24);}
+  else{g.fillStyle='#3b5a86';g.fillRect(25,12,7,11);g.fillStyle='#f1c9a0';g.beginPath();g.arc(29,8,4,0,7);g.fill();}
+  g.fillStyle=t.c2;g.beginPath();g.arc(28,41,20,Math.PI,Math.PI*1.75);g.lineTo(28,41);g.fill();
+  [[28,41,16],[76,48,9]].forEach(function(q){
+    g.fillStyle='#14181d';g.beginPath();g.arc(q[0],q[1],q[2],0,7);g.fill();
+    g.strokeStyle='#39424b';g.lineWidth=1.5;for(var a=0;a<10;a++){var an=a*Math.PI/5;g.beginPath();g.moveTo(q[0]+Math.cos(an)*q[2]*.72,q[1]+Math.sin(an)*q[2]*.72);g.lineTo(q[0]+Math.cos(an+.25)*q[2],q[1]+Math.sin(an+.25)*q[2]);g.stroke();}
+    g.fillStyle=t.wh;g.beginPath();g.arc(q[0],q[1],q[2]*.58,0,7);g.fill();
+    g.fillStyle='#232a33';g.beginPath();g.arc(q[0],q[1],q[2]*.16,0,7);g.fill();
+  });
+  g.fillStyle='#8a6a00';g.fillRect(80,44,7,3);
+  g.fillStyle='#f2b705';g.fillRect(87,34,4,22);
+  g.restore();
+}
+function showMine(){drawSide(document.getElementById('mc').getContext('2d'),TRS[cur],168);document.getElementById('mn').textContent=TRS[cur].n;}
 var zone,need,base,houses,CX,HY;
 /* sone: 0 = plen (trenger ikke måking), 1 = vei, 2 = hus, 3 = plass */
 function rect(x0,y0,x1,y1,v){
@@ -96,12 +144,28 @@ function buildBase(){
 }
 function renderShop(){
   document.getElementById('coins').textContent='Kasse: '+money+' kr';
+  var g=document.getElementById('garage');g.innerHTML='';
+  TRS.forEach(function(t,i){
+    var has=own.indexOf(i)>=0,b=document.createElement('button'),c=document.createElement('canvas');
+    c.width=192;c.height=128;drawSide(c.getContext('2d'),t,192);b.appendChild(c);
+    b.appendChild(document.createTextNode(t.n));
+    var sm=document.createElement('small');
+    sm.textContent=i===cur?'I bruk':has?'Velg':t.p+' kr';
+    var s2=document.createElement('small');s2.textContent='Fart +'+Math.round((t.sp-1)*100)+'\u00a0%';
+    b.appendChild(sm);b.appendChild(s2);
+    if(i===cur)b.className='cur';
+    b.disabled=!has&&money<t.p;
+    b.setAttribute('aria-label',t.n+(has?'':', koster '+t.p+' kr'));
+    b.onclick=function(){if(!has){money-=t.p;own.push(i);}cur=i;store();showMine();renderShop();};
+    g.appendChild(b);
+  });
+  showMine();
   var s=document.getElementById('shop');s.innerHTML='';
   [['speed','Kraftigere motor (fart)'],['blade','Bredere skjær']].forEach(function(it){
     var l=lv[it[0]],c=(l+1)*60,b=document.createElement('button');
     b.textContent=l>=5?it[1]+' – maks':it[1]+' nivå '+(l+1)+' – '+c+' kr';
     b.disabled=l>=5||money<c;
-    b.onclick=function(){money-=c;lv[it[0]]++;renderShop();};
+    b.onclick=function(){money-=c;lv[it[0]]++;store();renderShop();};
     s.appendChild(b);
   });
 }
@@ -132,8 +196,8 @@ function end(win){
   running=false;ov.style.display='flex';
   ov.querySelector('h1').textContent=win?'Ryddig og fin!':'Tiden er ute';
   ov.querySelector('p').textContent=win?'Du måkte '+Math.round(pct*100)+' % av veiene og plassene med '+Math.ceil(T)+' sekunder igjen.':'Du fikk måket '+Math.round(pct*100)+' %. Du trenger '+Math.round(GOAL*100)+' % for å klare det.';
-  var earned=Math.round(pct*100)+(win?Math.ceil(T)*2:0);money+=earned;
-  ov.querySelector('p').textContent+=' Du tjente '+earned+' kr. Bruk dem i butikken.';
+  var earned=Math.round(pct*300)+(win?300+Math.ceil(T)*10:0);money+=earned;store();
+  ov.querySelector('p').textContent+=' Du tjente '+earned+' kr. Bruk dem på ny traktor eller utstyr.';
   renderShop();
   document.getElementById('go').textContent='Spill igjen';
 }
@@ -164,11 +228,11 @@ function update(dt){
     var ta=Math.atan2(inp.y,inp.x),d=ta-tr.a;
     while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
     var step=4.2*(1+0.1*lv.speed)*dt;tr.a+=Math.abs(d)<step?d:Math.sign(d)*step;
-    var sp=120*(1+0.25*lv.speed)*mag*dt,nx=tr.x+Math.cos(tr.a)*sp,ny=tr.y+Math.sin(tr.a)*sp;
+    var sp=120*TRS[cur].sp*(1+0.25*lv.speed)*mag*dt,nx=tr.x+Math.cos(tr.a)*sp,ny=tr.y+Math.sin(tr.a)*sp;
     if(!hit(nx,ny)){tr.x=nx;tr.y=ny;}
   }
   var ca=Math.cos(tr.a),sa=Math.sin(tr.a);
-  var bw=24+6*lv.blade;
+  var bw=bladeW();
   for(var f=0;f<=24;f+=8)for(var s=-bw;s<=bw;s+=8){
     clearAt(tr.x+ca*(16+f)-sa*s,tr.y+sa*(16+f)+ca*s,dt);
   }
@@ -192,11 +256,25 @@ function draw(){
     ctx.beginPath();ctx.arc(o.x-2,o.y-3,o.r*.55,0,7);ctx.fillStyle='#eef4f8';ctx.fill();
   });
   ctx.save();ctx.translate(tr.x,tr.y);ctx.rotate(tr.a);
-  ctx.fillStyle='#14181d';ctx.fillRect(-14,-14,14,6);ctx.fillRect(-14,8,14,6);ctx.fillRect(2,-12,10,4);ctx.fillRect(2,8,10,4);
-  ctx.fillStyle='#c8322b';ctx.fillRect(-12,-9,26,18);
-  ctx.fillStyle='#232a33';ctx.fillRect(-8,-6,12,12);
-  ctx.fillStyle='#f2b705';ctx.fillRect(16,-(24+6*lv.blade),7,2*(24+6*lv.blade));
-  ctx.fillStyle='#8a6a00';ctx.fillRect(13,-6,3,12);
+  var t=TRS[cur],bw=bladeW(),i;
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(-15,-13,32,30);
+  ctx.fillStyle='#14181d';ctx.fillRect(-17,-17,17,8);ctx.fillRect(-17,9,17,8);ctx.fillRect(5,-13,9,5);ctx.fillRect(5,8,9,5);
+  ctx.fillStyle='#39424b';for(i=0;i<4;i++){ctx.fillRect(-16+i*4,-17,2,8);ctx.fillRect(-16+i*4,9,2,8);}
+  for(i=0;i<3;i++){ctx.fillRect(6+i*3,-13,1,5);ctx.fillRect(6+i*3,8,1,5);}
+  ctx.fillStyle=t.wh;ctx.fillRect(-12,-14,7,2);ctx.fillRect(-12,12,7,2);
+  ctx.fillStyle='#5a646e';ctx.fillRect(8,-9,3,18);
+  ctx.fillStyle=t.c2;ctx.fillRect(-16,-10,13,3);ctx.fillRect(-16,7,13,3);
+  ctx.fillStyle=t.c;ctx.fillRect(-14,-7,13,14);ctx.fillRect(-2,-5,18,10);
+  ctx.fillStyle=t.c2;ctx.fillRect(-1,-1,16,2);
+  ctx.fillStyle='#232a33';ctx.fillRect(15,-4,2,8);
+  ctx.fillStyle='#ffe98a';ctx.fillRect(14,-7,3,2);ctx.fillRect(14,5,3,2);
+  ctx.fillStyle='#111';ctx.beginPath();ctx.arc(6,-3,1.8,0,7);ctx.fill();
+  if(t.cab){ctx.fillStyle='rgba(170,210,235,.9)';ctx.fillRect(-13,-7,12,14);ctx.strokeStyle=t.c;ctx.lineWidth=2;ctx.strokeRect(-13,-7,12,14);}
+  else{ctx.fillStyle='#232a33';ctx.fillRect(-13,-4,6,8);ctx.fillStyle='#3b5a86';ctx.fillRect(-10,-4,5,8);ctx.fillStyle='#f1c9a0';ctx.beginPath();ctx.arc(-7,0,3,0,7);ctx.fill();
+    ctx.strokeStyle='#111';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(-2,0,2.6,0,7);ctx.stroke();}
+  ctx.fillStyle='#8a6a00';ctx.fillRect(15,-7,3,3);ctx.fillRect(15,4,3,3);
+  ctx.fillStyle='#f2b705';ctx.fillRect(18,-bw,6,2*bw);
+  ctx.fillStyle='#b88a00';ctx.fillRect(22,-bw,2,2*bw);
   ctx.restore();
   ctx.fillStyle='rgba(255,255,255,.75)';
   flakes.forEach(function(p){ctx.fillRect(p.x,p.y,2,2);});
@@ -227,7 +305,7 @@ window.addEventListener('keydown',function(e){keys[e.key]=true;if(e.key.indexOf(
 window.addEventListener('keyup',function(e){keys[e.key]=false;});
 document.getElementById('go').addEventListener('click',start);
 window.addEventListener('resize',function(){if(!running){reset();draw();}});
-size();reset();draw();
+size();reset();draw();renderShop();
 })();
 </script>
 </body>

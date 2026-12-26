@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Legendene av Prizma</title>
-<meta name="claude:search" content="Et retro monsterfangerspill på norsk i håndholdt stil. Utforsk et pikselkart, møt skapninger i høyt gress, kjemp turbasert, fang dem og slå skogvokteren.">
+<meta name="claude:search" content="Et retro nikomonfangerspill på norsk i håndholdt stil. Utforsk et pikselkart, møt skapninger i høyt gress, kjemp turbasert, fang dem og slå skogvokteren.">
 <style>
 :root{box-sizing:border-box;--bg:#d8d3e8;--ink:#241c3a;--btn:#7a2d5c;--pad:#342c4c;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1830;--ink:#eee9fa;--pad:#5a5078;color-scheme:dark}}
@@ -27,7 +27,7 @@ p{text-align:center}
 <div id="d"><i></i><button data-k="u">▲</button><i></i><button data-k="l">◀</button><button aria-hidden="true" tabindex="-1"></button><button data-k="r">▶</button><i></i><button data-k="d">▼</button><i></i></div>
 <div id="ab"><button data-k="b">B</button><button data-k="a">A</button></div>
 </div>
-<p>Tastatur: piltaster, Z = A, X = B<br>På kartet: A = ri på Sainadon-sykkelen, B = monsterbok, C = boks</p>
+<p>Tastatur: piltaster, Z = A, X = B<br>På kartet: A = ri på Sainadon-sykkelen, B = Nikodex, C = boks</p>
 <p style="text-align:center;margin:14px 0;"><a href="../../../index.html" style="color:inherit;font:600 14px system-ui,sans-serif">← Tilbake til SpillSenteret</a></p>
 <script>
 // tegningen som er mønsteret på skallet til Prisma
@@ -464,7 +464,7 @@ const i=rm.findIndex(r=>r.x==x&&r.y==y);if(i>=0)return meet(i);
 if(!hd)draw()}
 setInterval(()=>roam(),800);
 function move(dx,dy){if(jumping())return;const c=MAP[y+dy][x+dx];if(c=='#'||c=='~'||c=='K')return;
-if(c=='H'){heal();save();balls=Math.max(balls,8);bag=bag.map(v=>Math.max(v,3));save();return say(['Senteret: laget er','friskt og kulene fylt opp.'])}
+if(c=='H'){heal();save();balls=Math.max(balls,8);bag=bag.map(v=>Math.max(v,3));save();return say(['Nikomonsenter: laget er','friskt og kulene fylt opp.'])}
 if(x+dx==PEAK.x&&y+dy==PEAK.y&&!hasPrisma()){if(badges.length<GYMS.length)return say(['Prisma sover på toppen.','Kom med alle 15 merker.']);return say(['Prisma våkner!'],()=>fight('Prisma',30,false))}
 if(c=='S')return say(['Rektor Bergugle:','Velkommen til skolen!'],openSchool);
 if(c=='G')return enterGym(GYMS.find(g=>g[1]==x+dx&&g[2]==y+dy)[0]);
@@ -531,24 +531,24 @@ function drawTest(){const[name,help]=TESTS[gym.type];R(0,0,160,11,GCOL[gym.type]
 let fag=0,side=-1;const ferdig=new Set();
 function openSchool(){mode='school';sel=0;side=-1;draw()}
 const eks=()=>{const b=Object.keys(M).find(n=>!M[n].from&&M[n].g&&M[n].evo&&M[M[n].evo.to].evo);return[b,M[b].evo.to,M[M[b].evo.to].evo.to]};
-const TIMER=[['Skapninger',[
-[['Monstre er skapninger','du kan fange og trene.','Det finnes '+Object.keys(M).length+' av dem!'],['Lykti','Manet','Stubbi']],
-[['Hver har en eller to','typer, som ild, vann,','gress, lyn og stein.','Se dem i monsterboka.'],['Flammeblom','Havorm','Gnistulv']],
+const TIMER=[['Nikomon',[
+[['Nikomon er skapninger','du kan fange og trene.','Det finnes '+Object.keys(M).length+' av dem!'],['Lykti','Manet','Stubbi']],
+[['Hver har en eller to','typer, som ild, vann,','gress, lyn og stein.','Se dem i Nikodex.'],['Flammeblom','Havorm','Gnistulv']],
 [['Vann slår ild.','Ild slår gress.','Gress slår vann.','Da gjør du mer skade!'],['Manet','Lykti','Stubbi']],
 [['På nivå 10 og 15 kan','noen utvikle seg.','Høyeste nivå er 25.'],'evo'],
 [['Du kan ha 5 på laget.','Resten venter i boksen.','Senteret gjør dem friske.'],['Dunni','Vingli','Dråpis']]]],
 ['Trekk',[
 [['I en kamp velger du','Angrip, og så ett av','fire trekk.'],['Neveren']],
 [['Første trekk og Dult','treffer alltid.','Det tredje er sterkest,','men det kan bomme.'],['Gnibb']],
-[['Hvile gir krefter','tilbake når monsteret','er sliten.'],['Dunni']],
+[['Hvile gir krefter','tilbake når nikomonen','er sliten.'],['Dunni']],
 [['Hvert 5. nivå kan du','lære et nytt trekk.','Da bytter du ut et','gammelt, hvis du vil.'],['Knyttdrake']],
 [['Gifttrekk kan forgifte.','Da mister den litt HP','etter hver runde.'],['Giftpadd']]]],
 ['Fangstkuler',[
-[['Gjør monsteret svakt','først. Da er den','lettere å fange!','Velg så Fang.'],['Grusling']],
+[['Gjør nikomonen svak','først. Da er den','lettere å fange!','Velg så Fang.'],['Grusling']],
 [0],[3],
-[['På senteret får du','kuler helt gratis.','Lykke til!'],['Lykti']]]]];
+[['På Nikomonsenter får du','kuler helt gratis.','Lykke til!'],['Lykti']]]]];
 const KULER=['Helt vanlig.','Bom koster ikke tur.','Best aller først.','Den blir helt frisk.','Best i lange kamper.','Best på nivå 15+.'];
-function drawSchool(){if(side<0){T('MONSTERSKOLEN',48,6,P[5]);sprite('Bergugle',62,20,3);T('Hva vil du lære?',44,62);[...TIMER.map(t=>t[0]),'Gå ut'].forEach((s,i)=>T((i==sel?'▶ ':'  ')+s+(ferdig.has(i)?'  ✓':''),44,78+i*13));T('▲▼ velg, A bekreft',36,132);return}
+function drawSchool(){if(side<0){T('NIKOMONSKOLEN',48,6,P[5]);sprite('Bergugle',62,20,3);T('Hva vil du lære?',44,62);[...TIMER.map(t=>t[0]),'Gå ut'].forEach((s,i)=>T((i==sel?'▶ ':'  ')+s+(ferdig.has(i)?'  ✓':''),44,78+i*13));T('▲▼ velg, A bekreft',36,132);return}
 const[navn,sider]=TIMER[fag],[tekst,bilder]=sider[side];T(navn,6,5,P[5]);T((side+1)+'/'+sider.length,132,5);
 if(typeof tekst=='number')BALLS.slice(tekst,tekst+3).forEach(([n,c],i)=>{const y=24+i*32;R(10,y+2,11,5,c);R(10,y+7,11,2,P[0]);R(10,y+9,11,5,'#ffffff');R(14,y+6,3,4,'#ffffff');T(n,28,y);T(KULER[tekst+i],28,y+12)});
 else{const list_=bilder=='evo'?eks():bilder;list_.forEach((n,i)=>sprite(n,list_.length==1?62:12+i*52,list_.length==1?24:30,3));if(bilder=='evo')for(const u of[52,104])T('▶',u,44);tekst.forEach((s,i)=>T(s,14,74+i*13))}
@@ -656,7 +656,7 @@ else if(mode=='balls'){sprite(foe.n,122,2,2);T('Velg kule mot '+foe.n,6,5);T('Nv
 else if(mode=='learn'){const m=learner(),q=newMove(m.n,m.learn[0]);sprite(m.n,126,2,2);T(nm(m)+' kan lære:',6,5);T(q[0],6,18,P[5]);T(q[1]+', styrke '+q[2]+', treff '+Math.round(q[3]*100)+'%',6,29);T('Bytte ut hvilket?',6,44);
 [...kit(m).map(v=>v[0]+(v[2]?'  ('+v[2]+')':'')),'Ikke lær det'].forEach((s,i)=>T((i==sel?'▶ ':'   ')+s,6,58+i*12));T('▲▼ velg, A ok, B hopp over',6,132)}
 else if(mode=='box'){const all=[...team,...box],m=all[sel],inTeam=sel<team.length;T((inTeam?'Laget '+team.length+'/5':'Boksen ('+box.length+')'),6,5);T((sel+1)+'/'+all.length,130,5);sprite(m.n,56,22,4);CANDY.forEach((c,i)=>T((i==ck?'▶':' ')+c+' '+candies[i],3,20+i*11));T(nm(m)+'  Nv'+m.l,6,80);if(m.nick)T('('+m.n+')',64,5);T('Type: '+(M[m.n].m?M[m.n].m+' / ':'')+M[m.n].t,6,92);T('HP '+m.hp+'/'+m.max,6,104);T(M[m.n].evo?'Kan utvikle: Nv'+M[m.n].evo.at:'Kan ikke utvikle',70,104,M[m.n].evo?P[5]:P[0]);T(held?'Bytt '+nm(held)+' med hvem?':inTeam?'A: legg i boksen':'A: ta med på laget',6,118);T(held?'◀▶ velg, A bytt, B avbryt':'◀▶ bla ▲ gi ▼ velg B lukk',6,132)}
-else if(mode=='dex'){const all=Object.keys(M),n=all[sel],met=seen.includes(n);T('Monsterbok møtt '+seen.length+'/'+all.length,6,5);T('Nr. '+(sel+1),6,20);T('▲▼ 10',130,20);if(met){sprite(n,56,24,4);T(n,6,80);T('Type: '+(M[n].m?M[n].m+' / ':'')+M[n].t,6,92);T('Angrep: '+M[n].a[0],6,104);T(M[n].a[1],46,114);if(M[n].evo)T('Blir '+(seen.includes(M[n].evo.to)?M[n].evo.to:'???')+' på Nv '+M[n].evo.at,6,123);if([...team,...box].some(m=>m.n==n))T('Fanget',120,80)}else{sprite(n,56,24,4,true);T('???',6,80);T('Ikke møtt ennå',6,92)}T(drop===n?'Trykk A igjen: slipp fri':'◀▶ bla, A slipp, B lukk',28,132)}
+else if(mode=='dex'){const all=Object.keys(M),n=all[sel],met=seen.includes(n);T('Nikodex  møtt '+seen.length+'/'+all.length,6,5);T('Nr. '+(sel+1),6,20);T('▲▼ 10',130,20);if(met){sprite(n,56,24,4);T(n,6,80);T('Type: '+(M[n].m?M[n].m+' / ':'')+M[n].t,6,92);T('Angrep: '+M[n].a[0],6,104);T(M[n].a[1],46,114);if(M[n].evo)T('Blir '+(seen.includes(M[n].evo.to)?M[n].evo.to:'???')+' på Nv '+M[n].evo.at,6,123);if([...team,...box].some(m=>m.n==n))T('Fanget',120,80)}else{sprite(n,56,24,4,true);T('???',6,80);T('Ikke møtt ennå',6,92)}T(drop===n?'Trykk A igjen: slipp fri':'◀▶ bla, A slipp, B lukk',28,132)}
 else if(mode=='map'&&hd){}
 else if(mode=='map'){const cx=Math.max(0,Math.min(x-4,MAP[0].length-10)),cy=Math.max(0,Math.min(y-4,MAP.length-9));MAP.slice(cy,cy+9).forEach((r,dj)=>[...r.slice(cx,cx+10)].forEach((c,di)=>{const i=cx+di,j=cy+dj,px=di*16,py=dj*16;const b=bio(i,j);R(px,py,16,16,ZONE[b][c=='#'||c=='g'?3:2]);
 if(c=='~'){R(px,py,16,16,'#3b7fc4');R(px+2,py+4,5,1,'#cfeeff');R(px+9,py+11,5,1,'#cfeeff')}else if(c=='B'){R(px,py,16,16,'#a8743a');for(let k=1;k<16;k+=4)R(px,py+k,16,1,'#5e3d1c')}else if(c=='K'){R(px,py,16,16,'#6a5aa8');R(px+3,py+5,4,10,'#c8f0ff');R(px+4,py+3,2,2,'#ffffff');R(px+9,py+8,4,7,(i+j)%2?'#ff9ae0':'#9affd8');R(px+10,py+6,2,2,'#ffffff')}else if(c=='#'){if(b==4){R(px+1,py+1,14,15,'#5a5f74');for(let u=3;u<13;u+=5)for(let v=3;v<13;v+=4)R(px+u,py+v,3,2,(i+j+u+v)%3?'#cfe8ff':'#ffd96a')}else if(b==1)for(let k=0;k<7;k++)R(px+7-k,py+2+k*2,2+k*2,2,k<2?'#ffffff':'#6c7488');else if(b==2){R(px,py,16,16,'#3b7fc4');R(px+2,py+5,5,1,'#cfeeff');R(px+9,py+11,5,1,'#cfeeff')}else if(b==3){R(px+3,py+6,10,8,'#8a5a3a');R(px+5,py+4,6,2,'#8a5a3a');if((i+j)%5==0)R(px+6,py+7,3,4,'#ff7a1f')}else{R(px+2,py+1,12,11,P[1]);R(px+4,py+3,4,3,P[2]);R(px+6,py+12,4,4,P[0])}}
@@ -673,7 +673,7 @@ if(!msg.length){R(0,108,160,36,P[0]);(mode=='moves'?kit(me).map(m=>m[0]):menu())
 if(mode=='map'&&!evoOn()){if(!hd){const cx=Math.max(0,Math.min(x-4,MAP[0].length-10)),cy=Math.max(0,Math.min(y-4,MAP.length-9));landmarks().forEach(t=>{const px=(t.x-cx)*16-4,py=(t.y-cy)*16-8;if(px>-20&&px<160&&py>-20&&py<144){sprite(t.n,px,py,2);if(t.n=='Prisma')sleep2d(px,py)}});
 rm.forEach(r=>{let px=(r.x-cx)*16+2,py=(r.y-cy)*16+2;
 if(r.hidden&&!r.jump){if(px>=0&&px<150&&py>=0&&py<140){const up=Math.sin(performance.now()/300)>0?1:0;S.Sainadon.slice(0,3).forEach((row,j)=>[...row].forEach((ch,i)=>{if(i>5&&ch!='.')R(px+i-6+2,py+j+2-up,1,1,ch=='0'?'#241c3a':ch=='1'?'#ffc830':'#54d869')}))}return}
-if(r.jump){const u=Math.min(1,(performance.now()-r.jump.t0)/900);px+=(r.jump.x-r.x)*16*u;py+=(r.jump.y-r.y)*16*u-Math.sin(u*Math.PI)*26}if(px>=0&&px<160&&py>=0&&py<144)sprite(r.n=='Prisma'&&r.step%2?'Prisma_b':r.n,px,py,1)})}R(0,0,74,11,P[0]);T((Math.hypot(x-45,y-30)<=7?'Fjelltopp':ZONE[bio(x,y)][0])+'  '+badges.length+'/15',3,2,P[3]);if(MAP.slice(Math.max(0,y-2),y+3).some(q=>q.slice(Math.max(0,x-2),x+3).includes('H'))){R(40,132,86,11,'#c2303a');T('Monstersenter',48,134,'#ffffff')}}
+if(r.jump){const u=Math.min(1,(performance.now()-r.jump.t0)/900);px+=(r.jump.x-r.x)*16*u;py+=(r.jump.y-r.y)*16*u-Math.sin(u*Math.PI)*26}if(px>=0&&px<160&&py>=0&&py<144)sprite(r.n=='Prisma'&&r.step%2?'Prisma_b':r.n,px,py,1)})}R(0,0,74,11,P[0]);T((Math.hypot(x-45,y-30)<=7?'Fjelltopp':ZONE[bio(x,y)][0])+'  '+badges.length+'/15',3,2,P[3]);if(MAP.slice(Math.max(0,y-2),y+3).some(q=>q.slice(Math.max(0,x-2),x+3).includes('H'))){R(40,132,86,11,'#c2303a');T('Nikomonsenter',48,134,'#ffffff')}}
 const won_=msg.slice(0,2).map(s=>s.match(/^Du vant (.+)-merket!/)).find(Boolean);if(won_)(mode=='map'?f=>f():in3d)(()=>{R(46,18,68,76,P[0]);R(48,20,64,72,P[3]);badge(80,52,5,GCOL[won_[1]],true);T('Nytt merke!',54,81)});
 if(msg.length){R(0,108,160,36,P[0]);msg.slice(0,2).forEach((s,i)=>T(s,5,113+i*11,P[3]));T('▼',149,133,P[2])}}
 const K={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',z:'a',Z:'a',Enter:'a',x:'b',X:'b',c:'c',C:'c'};
